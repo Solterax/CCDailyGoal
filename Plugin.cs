@@ -1,0 +1,155 @@
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Configuration;
+using Dalamud.Game.Command;
+using Dalamud.Game.DutyState;
+using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.UI.Agent;
+
+namespace CCDailyGoal;
+
+public sealed class Configuration : IPluginConfiguration
+{
+    public int Version { get; set; } = 1;
+    public Dictionary<ulong, DailyGoal> Characters { get; set; } = new();
+}
+
+public sealed class Plugin : IDalamudPlugin
+{
+    private const string Command = "/ccgoal";
+    private readonly IDalamudPluginInterface pi;
+    private readonly IClientState client;
+    private readonly IPlayerState player;
+    private readonly IDutyState duties;
+    private readonly ICommandManager commands;
+    private readonly Configuration config;
+    private readonly MatchTracker tracker = new();
+    private bool visible = true;
+    private bool settings;
+    private int target;
+    private int count;
+    private int originalCount;
+    private int editingDay;
+    private ulong editingCharacter;
+
+    public Plugin(IDalamudPluginInterface pi, IClientState client, IPlayerState player,
+        IDutyState duties, ICommandManager commands)
+    {
+        this.pi = pi;
+        this.client = client;
+        this.player = player;
+        this.duties = duties;
+        this.commands = commands;
+        config = pi.GetPluginConfig() as Configuration ?? new();
+        client.Login += Login;
+        client.TerritoryChanged += Changed;
+        duties.DutyCompleted += Completed;
+        pi.UiBuilder.Draw += Draw;
+        pi.UiBuilder.OpenConfigUi += Open;
+        pi.UiBuilder.OpenMainUi += Open;
+        commands.AddHandler(Command, new CommandInfo((_, _) => Open())
+            { HelpMessage = "Show CC Daily Goal and edit your daily target or today's count." });
+    }
+
+    public void Dispose()
+    {
+        commands.RemoveHandler(Command);
+        client.Login -= Login;
+        client.TerritoryChanged -= Changed;
+        duties.DutyCompleted -= Completed;
+        pi.UiBuilder.Draw -= Draw;
+        pi.UiBuilder.OpenConfigUi -= Open;
+        pi.UiBuilder.OpenMainUi -= Open;
+    }
+
+    private void Login()
+    {
+        tracker.EnterTerritory();
+        visible = true;
+        settings = false;
+    }
+
+    private void Changed(uint territory) => tracker.EnterTerritory();
+
+    private DailyGoal GetGoal(ulong id, DateOnly day)
+    {
+        if (!config.Characters.TryGetValue(id, out var goal))
+            config.Characters[id] = goal = new();
+        if (goal.Refresh(day)) pi.SavePluginConfig(config);
+        return goal;
+    }
+
+    private unsafe void Completed(IDutyStateEventArgs args)
+    {
+        var id = player.ContentId;
+        if (!client.IsLoggedIn || id == 0) return;
+        var territory = args.TerritoryType.RowId;
+        var agent = AgentPvPSpectator.Instance();
+        var spectator = territory is 1058 or 1059 or 1060 or 1117 or 1139 or 1294 or 1358
+            && agent != null && agent->IsAgentActive();
+        var day = DateOnly.FromDateTime(DateTime.Now);
+        if (tracker.Complete(territory, spectator, GetGoal(id, day), day))
+            pi.SavePluginConfig(config);
+    }
+
+    private void Open()
+    {
+        visible = settings = true;
+        editingCharacter = 0;
+    }
+
+    private void Draw()
+    {
+        if (!visible || !client.IsLoggedIn || player.ContentId == 0) return;
+        var id = player.ContentId;
+        var goal = GetGoal(id, DateOnly.FromDateTime(DateTime.Now));
+        ImGui.SetNextWindowPos(new Vector2(40, 180), ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowBgAlpha(0.9f);
+        var show = ImGui.Begin("CC Daily Goal", ref visible,
+            ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse);
+        try
+        {
+            if (!show) return;
+            var (met, status) = goal.Progress();
+            var color = met ? new Vector4(.38f, 1, .56f, 1) : new Vector4(1, .38f, .38f, 1);
+            ImGui.TextColored(color, $"{goal.Count} / {goal.Target} matches today");
+            ImGui.TextColored(color, status);
+            ImGui.ProgressBar(Math.Min(1f, (float)goal.Count / goal.Target),
+                new Vector2(ImGui.GetFontSize() * 13, ImGui.GetFontSize() * .35f), "");
+            if (ImGui.IsWindowHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) Open();
+            if (!settings)
+            {
+                if (ImGui.SmallButton("Settings")) Open();
+                return;
+            }
+
+            ImGui.Separator();
+            if (editingCharacter != id || editingDay != goal.Day || originalCount != goal.Count)
+            {
+                editingCharacter = id;
+                editingDay = goal.Day;
+                originalCount = count = goal.Count;
+                target = goal.Target;
+            }
+            ImGui.SetNextItemWidth(ImGui.GetFontSize() * 8);
+            ImGui.InputInt("Daily target", ref target);
+            ImGui.SetNextItemWidth(ImGui.GetFontSize() * 8);
+            ImGui.InputInt("Played today", ref count);
+            ImGui.TextDisabled("Resets at midnight (local time)");
+            if (target < 1 || count < 0 || count == int.MaxValue)
+                ImGui.TextUnformatted("Enter a positive target and a valid count.");
+            else if (ImGui.Button("Save"))
+            {
+                goal.Target = target;
+                goal.Count = count;
+                pi.SavePluginConfig(config);
+                settings = false;
+            }
+            if (target > 0 && count >= 0 && count < int.MaxValue) ImGui.SameLine();
+            if (ImGui.Button("Cancel")) settings = false;
+        }
+        finally { ImGui.End(); }
+    }
+}
+
