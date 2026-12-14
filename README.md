@@ -32,3 +32,13 @@ Open **/ccgoal**, enable **Track a goal by date**, choose a goal, enter the last
 - Both today and the end date count. With 793/1,000 and ten days left, the pace is 21 per day. After ten more matches the average drops to 20 per day and 11 remain for today. Today's quota starts at first sync or local midnight. Missed days increase the pace automatically.
 - The plugin requests the selected achievement at login, after a tracked match and every five minutes. Close the game achievement window before refreshing. If unavailable, the last saved value is marked or the overlay waits for the first result.
 - Disabling this option and saving clears the current plan. Switching goals replaces it. Game achievement data is never modified.
+
+## Daily performance
+
+The login overlay shows kills, assists and wins for your equipped job's role. Open **/ccgoal → Today's role wins** to see all five totals. Jobs in the same role share wins. With a non-PvP job equipped the overlay shows combined wins. All three stats reset at local midnight and are stored per character.
+
+Only casual and ranked participant results count for these stats. Losses contribute kills and assists. Custom matches still count for the original match counter. Daily results start when tracking is enabled and cannot be reconstructed from lifetime achievements. The plugin reads your own scoreboard row using the participant result callback. Game updates can affect result detection. If the callback is unavailable the other counters and deadline planner remain available.
+
+The deadline picker also includes the 10, 50, 100, 500 and 1,000 win milestones for tank, healer, melee, physical ranged and magical ranged. These use the game's achievement totals independently of daily performance.
+
+Result format reference and license are in THIRD-PARTY.txt.

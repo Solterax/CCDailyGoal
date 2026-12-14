@@ -34,9 +34,11 @@ public sealed partial class Plugin : IDalamudPlugin
     private ulong editingCharacter;
 
     public Plugin(IDalamudPluginInterface pi, IClientState client, IPlayerState player,
-        IDutyState duties, ICommandManager commands, IFramework framework, IGameGui gui)
+        IDutyState duties, ICommandManager commands, IFramework framework, IGameGui gui,
+        IGameInteropProvider interop, IPluginLog log)
     {
         this.pi = pi;
+        this.log = log;
         this.client = client;
         this.player = player;
         this.duties = duties;
@@ -44,6 +46,7 @@ public sealed partial class Plugin : IDalamudPlugin
         config = pi.GetPluginConfig() as Configuration ?? new();
         this.framework = framework;
         this.gui = gui;
+        StartResults(interop);
         framework.Update += Tick;
         client.Login += Login;
         client.TerritoryChanged += Changed;
@@ -57,6 +60,7 @@ public sealed partial class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        resultHook?.Dispose();
         framework.Update -= Tick;
         commands.RemoveHandler(Command);
         client.Login -= Login;
@@ -69,6 +73,7 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void Login()
     {
+        missingRow = false;
         active = 0;
         tracker.EnterTerritory();
         visible = true;
@@ -137,6 +142,7 @@ public sealed partial class Plugin : IDalamudPlugin
             ImGui.TextColored(color, $"{goal.Count} / {goal.Target} matches today");
             ImGui.TextColored(color, status);
             DrawBar(goal.Count, goal.Target);
+            DrawStats(goal);
             if (goal.Deadline is { } plan) DrawPlan(plan, goal.Day);
             if (ImGui.IsWindowHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) Open();
             if (!settings)
