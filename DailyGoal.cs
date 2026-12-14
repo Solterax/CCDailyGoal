@@ -2,6 +2,7 @@ namespace CCDailyGoal;
 
 public sealed class DailyGoal
 {
+    public Plan? Deadline { get; set; }
     public int Target { get; set; } = 10;
     public int Count { get; set; }
     public int Day { get; set; }
@@ -11,6 +12,7 @@ public sealed class DailyGoal
         if (Day == today.DayNumber) return false;
         Day = today.DayNumber;
         Count = 0;
+        if (Deadline != null) Deadline.StartOfDay = Deadline.Current;
         return true;
     }
 
@@ -33,6 +35,8 @@ internal sealed class MatchTracker
 
         goal.Refresh(today);
         goal.Count++;
+        if (goal.Deadline is { AchievementId: 0, Current: int current } plan && current < int.MaxValue)
+            plan.Update(current + 1);
         counted = true;
         return true;
     }

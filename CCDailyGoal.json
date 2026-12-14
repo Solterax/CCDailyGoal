@@ -2,11 +2,15 @@
   "Author": "Solterax",
   "Name": "CC Daily Goal",
   "InternalName": "CCDailyGoal",
-  "AssemblyVersion": "1.0.0.0",
-  "Description": "Track completed Crystalline Conflict matches per character. The login overlay shows matches remaining in red and extras in green. Resets at local midnight. Use /ccgoal for settings.",
+  "AssemblyVersion": "1.1.0.0",
+  "Description": "Track daily Crystalline Conflict matches per character. Choose a PvP achievement or custom match total and an end date to see the pace you need. Use /ccgoal for settings.",
   "Punchline": "See how many Crystalline Conflict matches you have left today.",
   "RepoUrl": "https://github.com/Solterax/CCDailyGoal",
   "ApplicableVersion": "any",
   "DalamudApiLevel": 15,
-  "Tags": ["pvp", "crystalline conflict", "tracker"]
+  "Tags": [
+    "pvp",
+    "crystalline conflict",
+    "tracker"
+  ]
 }

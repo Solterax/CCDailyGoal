@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
-  <ItemGroup><Compile Include="../DailyGoal.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../DailyGoal.cs" /><Compile Include="../Plan.cs" /><Compile Include="../Choices.cs" /></ItemGroup>
 </Project>

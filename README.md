@@ -22,3 +22,13 @@ dotnet run --project tests
 ```
 
 For an in-game check, set the target to one and played today to zero. Finish a match and verify the overlay turns green exactly once. Finish another and check for +1 extra. Relog to check persistence.
+
+## Deadline goals
+
+Open **/ccgoal**, enable **Track a goal by date**, choose a goal, enter the last day in YYYY-MM-DD format and save. This is separate from the daily match counter.
+
+- **Raised by Wolves** uses game achievement 1440, including qualifying Feast and Crystalline Conflict matches. Other choices track wins, KOs or assists in their own units. The game decides what qualifies.
+- **Custom match total** starts from the cumulative amount you enter, including today. Each subsequent tracked match adds one. Edit this total separately from the daily count.
+- Both today and the end date count. With 793/1,000 and ten days left, the pace is 21 per day. After ten more matches the average drops to 20 per day and 11 remain for today. Today's quota starts at first sync or local midnight. Missed days increase the pace automatically.
+- The plugin requests the selected achievement at login, after a tracked match and every five minutes. Close the game achievement window before refreshing. If unavailable, the last saved value is marked or the overlay waits for the first result.
+- Disabling this option and saving clears the current plan. Switching goals replaces it. Game achievement data is never modified.

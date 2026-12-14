@@ -15,7 +15,7 @@ public sealed class Configuration : IPluginConfiguration
     public Dictionary<ulong, DailyGoal> Characters { get; set; } = new();
 }
 
-public sealed class Plugin : IDalamudPlugin
+public sealed partial class Plugin : IDalamudPlugin
 {
     private const string Command = "/ccgoal";
     private readonly IDalamudPluginInterface pi;
@@ -34,7 +34,7 @@ public sealed class Plugin : IDalamudPlugin
     private ulong editingCharacter;
 
     public Plugin(IDalamudPluginInterface pi, IClientState client, IPlayerState player,
-        IDutyState duties, ICommandManager commands)
+        IDutyState duties, ICommandManager commands, IFramework framework, IGameGui gui)
     {
         this.pi = pi;
         this.client = client;
@@ -42,6 +42,9 @@ public sealed class Plugin : IDalamudPlugin
         this.duties = duties;
         this.commands = commands;
         config = pi.GetPluginConfig() as Configuration ?? new();
+        this.framework = framework;
+        this.gui = gui;
+        framework.Update += Tick;
         client.Login += Login;
         client.TerritoryChanged += Changed;
         duties.DutyCompleted += Completed;
@@ -54,6 +57,7 @@ public sealed class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        framework.Update -= Tick;
         commands.RemoveHandler(Command);
         client.Login -= Login;
         client.TerritoryChanged -= Changed;
@@ -90,7 +94,10 @@ public sealed class Plugin : IDalamudPlugin
             && agent != null && agent->IsAgentActive();
         var day = DateOnly.FromDateTime(DateTime.Now);
         if (tracker.Complete(territory, spectator, GetGoal(id, day), day))
+        {
             pi.SavePluginConfig(config);
+            Schedule(5000);
+        }
     }
 
     private void Open()
@@ -117,6 +124,7 @@ public sealed class Plugin : IDalamudPlugin
             ImGui.TextColored(color, status);
             ImGui.ProgressBar(Math.Min(1f, (float)goal.Count / goal.Target),
                 new Vector2(ImGui.GetFontSize() * 13, ImGui.GetFontSize() * .35f), "");
+            if (goal.Deadline is { } plan) DrawPlan(plan, goal.Day);
             if (ImGui.IsWindowHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) Open();
             if (!settings)
             {
@@ -125,31 +133,39 @@ public sealed class Plugin : IDalamudPlugin
             }
 
             ImGui.Separator();
-            if (editingCharacter != id || editingDay != goal.Day || originalCount != goal.Count)
+            if (editingCharacter != id || editingDay != goal.Day)
             {
                 editingCharacter = id;
                 editingDay = goal.Day;
                 originalCount = count = goal.Count;
                 target = goal.Target;
+                LoadPlan(goal);
+            }
+            else if (originalCount != goal.Count)
+            {
+                originalCount = count = goal.Count;
+                if (goal.Deadline is { AchievementId: 0, Current: int updated })
+                    current = updated;
             }
             ImGui.SetNextItemWidth(ImGui.GetFontSize() * 8);
             ImGui.InputInt("Daily target", ref target);
             ImGui.SetNextItemWidth(ImGui.GetFontSize() * 8);
             ImGui.InputInt("Played today", ref count);
             ImGui.TextDisabled("Resets at midnight (local time)");
+            var valid = PlanSettings(goal, out var endDay);
             if (target < 1 || count < 0 || count == int.MaxValue)
                 ImGui.TextUnformatted("Enter a positive target and a valid count.");
-            else if (ImGui.Button("Save"))
+            else if (valid && ImGui.Button("Save"))
             {
                 goal.Target = target;
                 goal.Count = count;
+                SavePlan(goal, endDay);
                 pi.SavePluginConfig(config);
                 settings = false;
             }
-            if (target > 0 && count >= 0 && count < int.MaxValue) ImGui.SameLine();
+            if (valid && target > 0 && count >= 0 && count < int.MaxValue) ImGui.SameLine();
             if (ImGui.Button("Cancel")) settings = false;
         }
         finally { ImGui.End(); }
     }
 }
-
