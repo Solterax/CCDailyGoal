@@ -69,6 +69,7 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void Login()
     {
+        active = 0;
         tracker.EnterTerritory();
         visible = true;
         settings = false;
@@ -106,6 +107,19 @@ public sealed partial class Plugin : IDalamudPlugin
         editingCharacter = 0;
     }
 
+    private static void DrawBar(int current, int target)
+    {
+        var (fraction, color) = GoalBar.Style(current, target);
+        ImGui.PushStyleColor(ImGuiCol.PlotHistogram, color);
+        ImGui.PushStyleColor(ImGuiCol.FrameBg, new Vector4(color.X * .26f, color.Y * .26f, color.Z * .26f, 1f));
+        try
+        {
+            var size = ImGui.GetFontSize();
+            ImGui.ProgressBar(fraction, new Vector2(size * 13, size * .48f), "");
+        }
+        finally { ImGui.PopStyleColor(2); }
+    }
+
     private void Draw()
     {
         if (!visible || !client.IsLoggedIn || player.ContentId == 0) return;
@@ -122,8 +136,7 @@ public sealed partial class Plugin : IDalamudPlugin
             var color = met ? new Vector4(.38f, 1, .56f, 1) : new Vector4(1, .38f, .38f, 1);
             ImGui.TextColored(color, $"{goal.Count} / {goal.Target} matches today");
             ImGui.TextColored(color, status);
-            ImGui.ProgressBar(Math.Min(1f, (float)goal.Count / goal.Target),
-                new Vector2(ImGui.GetFontSize() * 13, ImGui.GetFontSize() * .35f), "");
+            DrawBar(goal.Count, goal.Target);
             if (goal.Deadline is { } plan) DrawPlan(plan, goal.Day);
             if (ImGui.IsWindowHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) Open();
             if (!settings)

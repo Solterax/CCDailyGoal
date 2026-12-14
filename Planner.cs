@@ -31,13 +31,14 @@ public sealed partial class Plugin
     {
         if (!client.IsLoggedIn || player.ContentId == 0)
         {
-            active = 0;
+            if (!client.IsLoggedIn) active = 0;
             return;
         }
         var id = player.ContentId;
         if (active != id)
         {
             active = id;
+            visible = true;
             Schedule(3500);
         }
         if (!config.Characters.TryGetValue(id, out var goal) ||
@@ -93,6 +94,7 @@ public sealed partial class Plugin
             var done = p.Left == 0;
             var color = done ? new Vector4(.38f, 1, .56f, 1) : new Vector4(1, .38f, .38f, 1);
             ImGui.TextColored(color, $"{plan.Current:N0} / {plan.Total:N0} {item.Unit}");
+            DrawBar(plan.Current.Value, plan.Total);
             if (done) ImGui.TextColored(color, $"Complete  |  +{plan.Current - plan.Total:N0} extra");
             else if (p.Days == 0) ImGui.TextColored(color, $"Deadline passed  |  {p.Left:N0} left");
             else
