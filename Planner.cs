@@ -81,7 +81,7 @@ public sealed partial class Plugin
         nextAllowed = now + 5000;
     }
 
-    private void DrawPlan(Plan plan, int day)
+    private void DrawPlan(Plan plan, DailyGoal goal)
     {
         var item = Array.Find(Choice.Options, x => x.Id == plan.AchievementId);
         if (item == null) return;
@@ -90,7 +90,7 @@ public sealed partial class Plugin
         var date = DateOnly.FromDayNumber(plan.EndDay);
         if (plan.Current != null)
         {
-            var p = plan.Calculate(day);
+            var p = plan.Calculate(goal.Day);
             var done = p.Left == 0;
             var color = done ? new Vector4(.38f, 1, .56f, 1) : new Vector4(1, .38f, .38f, 1);
             ImGui.TextColored(color, $"{plan.Current:N0} / {plan.Total:N0} {item.Unit}");
@@ -103,6 +103,7 @@ public sealed partial class Plugin
                 ImGui.TextColored(p.TodayLeft == 0 ? new Vector4(.38f, 1, .56f, 1) : color,
                     p.TodayLeft == 0 ? "On pace for today" : $"{p.TodayLeft:N0} more today");
             }
+            if (!done) DrawEstimate(goal, item, p.Left, p.TodayLeft);
         }
         else ImGui.TextDisabled($"Awaiting progress / {plan.Total:N0} {item.Unit}");
         ImGui.TextDisabled($"Through {date:dd MMM yyyy}");

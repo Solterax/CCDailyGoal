@@ -5,7 +5,7 @@ namespace CCDailyGoal;
 
 internal enum Role { None, Tank, Melee, PhysicalRanged, MagicalRanged, Healer }
 
-internal readonly record struct Score(Role Role, int Kills, int Assists, bool Victory)
+internal readonly record struct Score(Role Role, int Kills, int Assists, bool Victory, int Seconds = 0)
 {
     internal static Role JobRole(uint job) => job switch
     {
@@ -42,7 +42,8 @@ internal readonly record struct Score(Role Role, int Kills, int Assists, bool Vi
                 var end = text.IndexOf((byte)0);
                 if (end < 0 || Encoding.UTF8.GetString(text[..end]) != name) continue;
             }
-            return new Score(role, row[0x1f], row[0x21], result[0x3c] == 1);
+            return new Score(role, row[0x1f], row[0x21], result[0x3c] == 1,
+                BinaryPrimitives.ReadUInt16LittleEndian(result[0x10..]));
         }
         return null;
     }

@@ -142,8 +142,11 @@ public sealed partial class Plugin : IDalamudPlugin
             ImGui.TextColored(color, $"{goal.Count} / {goal.Target} matches today");
             ImGui.TextColored(color, status);
             DrawBar(goal.Count, goal.Target);
+            if (!met && goal.Overall.Forecast(goal.Target - goal.Count, "matches") is { } daily)
+                ImGui.TextUnformatted($"Daily goal  ~{daily.Duration} left");
             DrawStats(goal);
-            if (goal.Deadline is { } plan) DrawPlan(plan, goal.Day);
+            DrawPerformance(goal);
+            if (goal.Deadline is { } plan) DrawPlan(plan, goal);
             if (ImGui.IsWindowHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) Open();
             if (!settings)
             {

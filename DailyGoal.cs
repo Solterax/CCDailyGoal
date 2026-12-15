@@ -8,6 +8,16 @@ public sealed class DailyGoal
     public int Kills { get; set; }
     public int Assists { get; set; }
     public Dictionary<string, int> Wins { get; set; } = new();
+    public Performance Overall { get; set; } = new();
+    public Performance Today { get; set; } = new();
+    public Dictionary<string, Performance> ByRole { get; set; } = new();
+
+    internal Performance? Sample(uint achievement)
+    {
+        var role = Performance.RequiredRole(achievement);
+        return role == Role.None ? Overall : ByRole.GetValueOrDefault(role.ToString());
+    }
+
     public int Day { get; set; }
 
     public bool Refresh(DateOnly today)
@@ -16,6 +26,7 @@ public sealed class DailyGoal
         Day = today.DayNumber;
         Count = Kills = Assists = 0;
         Wins.Clear();
+        Today = new();
         if (Deadline != null) Deadline.StartOfDay = Deadline.Current;
         return true;
     }
@@ -45,6 +56,11 @@ internal sealed class MatchTracker
         goal.Kills += score.Kills;
         goal.Assists += score.Assists;
         var key = score.Role.ToString();
+        goal.Overall.Add(score);
+        goal.Today.Add(score);
+        if (!goal.ByRole.TryGetValue(key, out var sample))
+            goal.ByRole[key] = sample = new();
+        sample.Add(score);
         if (score.Victory) goal.Wins[key] = goal.Wins.GetValueOrDefault(key) + 1;
         scored = true;
         return true;

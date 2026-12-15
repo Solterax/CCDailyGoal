@@ -43,3 +43,9 @@ Only casual and ranked participant results count for these stats. Losses contrib
 The deadline picker also includes the 10, 50, 100, 500 and 1,000 win milestones for tank, healer, melee, physical ranged and magical ranged. These use the game's achievement totals independently of daily performance.
 
 Result format reference and license are in THIRD-PARTY.txt.
+
+## Match averages and time estimates
+
+Starting with v1.4.0, each character keeps aggregate statistics from casual and ranked scoreboards. The overlay shows average duration (minutes and seconds), win rate, kills per match and assists per match across recorded games. Use **/ccgoal** to see today's averages as well. Daily totals reset at local midnight. Historical averages persist across days. Manually entered counts and matches played before this update do not add samples.
+
+The daily goal uses matches left multiplied by average match duration. Deadline estimates cover both the remaining daily quota and the full goal. Win goals use win rate, kill and assist goals use their respective averages, and role wins use only that role's results and duration. For example, with a 50% win rate and five-minute average, three more wins take an estimated six games or 30 minutes. Estimates round up to whole games and then whole minutes, excluding queues, loading and breaks. They overlap when a match counts toward both goals. A missing duration or zero rate leaves the estimate pending.
