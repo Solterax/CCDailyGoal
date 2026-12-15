@@ -2,7 +2,7 @@
   "Author": "Solterax",
   "Name": "CC Daily Goal",
   "InternalName": "CCDailyGoal",
-  "AssemblyVersion": "1.4.0.0",
+  "AssemblyVersion": "1.4.1.0",
   "Description": "Track daily Crystalline Conflict matches, kills, assists and wins by role per character. Choose a PvP achievement or custom match total and an end date to see the pace you need. See match averages and estimated play time. Use /ccgoal for settings.",
   "Punchline": "See how many Crystalline Conflict matches you have left today.",
   "RepoUrl": "https://github.com/Solterax/CCDailyGoal",

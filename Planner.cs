@@ -39,6 +39,7 @@ public sealed partial class Plugin
         {
             active = id;
             visible = true;
+            nextCollapsed = false;
             Schedule(3500);
         }
         if (!config.Characters.TryGetValue(id, out var goal) ||

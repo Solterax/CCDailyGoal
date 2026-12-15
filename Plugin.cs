@@ -26,6 +26,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly Configuration config;
     private readonly MatchTracker tracker = new();
     private bool visible = true;
+    private bool? nextCollapsed = false;
     private bool settings;
     private int target;
     private int count;
@@ -77,6 +78,7 @@ public sealed partial class Plugin : IDalamudPlugin
         active = 0;
         tracker.EnterTerritory();
         visible = true;
+        nextCollapsed = false;
         settings = false;
     }
 
@@ -109,6 +111,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private void Open()
     {
         visible = settings = true;
+        nextCollapsed = false;
         editingCharacter = 0;
     }
 
@@ -132,10 +135,23 @@ public sealed partial class Plugin : IDalamudPlugin
         var goal = GetGoal(id, DateOnly.FromDateTime(DateTime.Now));
         ImGui.SetNextWindowPos(new Vector2(40, 180), ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowBgAlpha(0.9f);
-        var show = ImGui.Begin("CC Daily Goal", ref visible,
-            ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse);
+        if (nextCollapsed is bool collapsed)
+        {
+            ImGui.SetNextWindowCollapsed(collapsed, ImGuiCond.Always);
+            nextCollapsed = null;
+        }
+        var show = ImGui.Begin("CC Daily Goal", ref visible, ImGuiWindowFlags.AlwaysAutoResize);
         try
         {
+            // The title bar remains interactive even when Begin skips the contents.
+            if (ImGui.IsMouseClicked(ImGuiMouseButton.Right) && ImGui.IsWindowHovered())
+            {
+                var offset = ImGui.GetMousePos() - ImGui.GetWindowPos();
+                if (offset.X >= 0 && offset.X < ImGui.GetWindowWidth() &&
+                    offset.Y >= 0 && offset.Y < ImGui.GetFrameHeight())
+                    nextCollapsed = !ImGui.IsWindowCollapsed();
+                else if (show) Open();
+            }
             if (!show) return;
             var (met, status) = goal.Progress();
             var color = met ? new Vector4(.38f, 1, .56f, 1) : new Vector4(1, .38f, .38f, 1);
@@ -147,7 +163,7 @@ public sealed partial class Plugin : IDalamudPlugin
             DrawStats(goal);
             DrawPerformance(goal);
             if (goal.Deadline is { } plan) DrawPlan(plan, goal);
-            if (ImGui.IsWindowHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) Open();
+
             if (!settings)
             {
                 if (ImGui.SmallButton("Settings")) Open();
