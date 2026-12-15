@@ -6,6 +6,7 @@ internal record Choice(uint Id, string Name, int Total, string Unit)
     [
         new(0, "Custom match total", 0, "matches"),
         new(1440, "Raised by Wolves", 1000, "matches"),
+        new(854, "Leader of the Pack", 5000, "wins"),
         new(1435, "Battle Bred I", 1, "matches"),
         new(1436, "Battle Bred II", 50, "matches"),
         new(1437, "Battle Bred III", 100, "matches"),

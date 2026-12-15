@@ -108,4 +108,11 @@ Check(Score.JobRole(41) == Role.Melee && Score.JobRole(16) == Role.None);
 foreach(var first in new uint[] {1447,1452,1457,1462,1467})
     Check(Choice.Options.Where(x => x.Id >= first && x.Id < first + 5)
         .Select(x => x.Total).SequenceEqual(new int[] {10,50,100,500,1000}));
+var leader = Choice.Options.Single(x => x.Name == "Leader of the Pack");
+Check(leader == new Choice(854, "Leader of the Pack", 5000, "wins"));
+var wins = new Plan { AchievementId = leader.Id, Total = leader.Total, EndDay = today + 9 };
+wins.Update(4899);
+Check(wins.Calculate(today) == (10, 101, 11, 11));
+wins.Update(5000);
+Check(wins.Calculate(today) == (10, 0, 0, 0));
 Console.WriteLine($"{checks} checks passed.");

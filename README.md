@@ -27,6 +27,7 @@ For an in-game check, set the target to one and played today to zero. Finish a m
 
 Open **/ccgoal**, enable **Track a goal by date**, choose a goal, enter the last day in YYYY-MM-DD format and save. This is separate from the daily match counter.
 
+- **Leader of the Pack** tracks 5,000 wins across the Feast, the Fold and Crystalline Conflict using achievement 854. The daily pace is measured in wins across all roles.
 - **Raised by Wolves** uses game achievement 1440, including qualifying Feast and Crystalline Conflict matches. Other choices track wins, KOs or assists in their own units. The game decides what qualifies.
 - **Custom match total** starts from the cumulative amount you enter, including today. Each subsequent tracked match adds one. Edit this total separately from the daily count.
 - Both today and the end date count. With 793/1,000 and ten days left, the pace is 21 per day. After ten more matches the average drops to 20 per day and 11 remain for today. Today's quota starts at first sync or local midnight. Missed days increase the pace automatically.
