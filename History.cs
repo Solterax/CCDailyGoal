@@ -44,11 +44,11 @@ public sealed partial class Plugin
         return name;
     }
 
-    private void OpenHistory()
+    private void ToggleHistory()
     {
-        historyOpen = true;
-        page = 0;
-        focusHistory = true;
+        historyOpen = !historyOpen;
+        focusHistory = historyOpen;
+        if (historyOpen) page = 0;
     }
 
     private void DrawHistory(DailyGoal goal)

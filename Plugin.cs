@@ -175,7 +175,7 @@ public sealed partial class Plugin : IDalamudPlugin
             {
                 if (ImGui.SmallButton("Settings")) Open();
                 ImGui.SameLine();
-                if (ImGui.SmallButton("Match history")) OpenHistory();
+                if (ImGui.SmallButton("Match history")) ToggleHistory();
                 return;
             }
 
@@ -215,7 +215,7 @@ public sealed partial class Plugin : IDalamudPlugin
             ImGui.SameLine();
             ImGui.TextDisabled(VersionLabel);
             ImGui.SameLine();
-            if (ImGui.SmallButton("Match history")) OpenHistory();
+            if (ImGui.SmallButton("Match history")) ToggleHistory();
         }
         finally { ImGui.End(); }
     }
