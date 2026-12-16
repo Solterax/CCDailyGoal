@@ -38,6 +38,7 @@ public sealed partial class Plugin
         if (active != id)
         {
             active = id;
+            historyOpen = false;
             visible = true;
             nextCollapsed = false;
             Schedule(3500);
@@ -88,6 +89,7 @@ public sealed partial class Plugin
         if (item == null) return;
         ImGui.Separator();
         ImGui.TextUnformatted(item.Name);
+        DrawReward(item.Id);
         var date = DateOnly.FromDayNumber(plan.EndDay);
         if (plan.Current != null)
         {
@@ -148,7 +150,11 @@ public sealed partial class Plugin
             ImGui.InputInt("Already played", ref current);
             ImGui.TextDisabled("Include today's matches in this total.");
         }
-        else ImGui.TextUnformatted($"Game achievement  |  {choice.Total:N0} {choice.Unit}");
+        else
+        {
+            ImGui.TextUnformatted($"Game achievement  |  {choice.Total:N0} {choice.Unit}");
+            DrawReward(choice.Id);
+        }
         ImGui.SetNextItemWidth(ImGui.GetFontSize() * 9);
         ImGui.InputText("End date (YYYY-MM-DD)", ref end, 16);
         if (!DateOnly.TryParseExact(end, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)

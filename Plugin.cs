@@ -17,6 +17,7 @@ public sealed class Configuration : IPluginConfiguration
 
 public sealed partial class Plugin : IDalamudPlugin
 {
+    private static readonly string VersionLabel = $"v{typeof(Plugin).Assembly.GetName().Version!.ToString(3)}";
     private const string Command = "/ccgoal";
     private readonly IDalamudPluginInterface pi;
     private readonly IClientState client;
@@ -36,9 +37,10 @@ public sealed partial class Plugin : IDalamudPlugin
 
     public Plugin(IDalamudPluginInterface pi, IClientState client, IPlayerState player,
         IDutyState duties, ICommandManager commands, IFramework framework, IGameGui gui,
-        IGameInteropProvider interop, IPluginLog log)
+        IGameInteropProvider interop, IPluginLog log, IDataManager data)
     {
         this.pi = pi;
+        this.data = data;
         this.log = log;
         this.client = client;
         this.player = player;
@@ -74,6 +76,7 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void Login()
     {
+        historyOpen = false;
         missingRow = false;
         active = 0;
         tracker.EnterTerritory();
@@ -130,9 +133,11 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void Draw()
     {
-        if (!visible || !client.IsLoggedIn || player.ContentId == 0) return;
+        if ((!visible && !historyOpen) || !client.IsLoggedIn || player.ContentId == 0) return;
         var id = player.ContentId;
         var goal = GetGoal(id, DateOnly.FromDateTime(DateTime.Now));
+        if (historyOpen) DrawHistory(goal);
+        if (!visible) return;
         ImGui.SetNextWindowPos(new Vector2(40, 180), ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowBgAlpha(0.9f);
         if (nextCollapsed is bool collapsed)
@@ -140,7 +145,9 @@ public sealed partial class Plugin : IDalamudPlugin
             ImGui.SetNextWindowCollapsed(collapsed, ImGuiCond.Always);
             nextCollapsed = null;
         }
-        var show = ImGui.Begin("CC Daily Goal", ref visible, ImGuiWindowFlags.AlwaysAutoResize);
+        var caption = $"CC Daily Goal | Streak {goal.Streak}";
+        ImGui.SetNextWindowSizeConstraints(new Vector2(ImGui.CalcTextSize(caption).X + ImGui.GetFrameHeight() * 3, 0), new Vector2(float.MaxValue));
+        var show = ImGui.Begin(caption + "###CC Daily Goal", ref visible, ImGuiWindowFlags.AlwaysAutoResize);
         try
         {
             // The title bar remains interactive even when Begin skips the contents.
@@ -167,6 +174,8 @@ public sealed partial class Plugin : IDalamudPlugin
             if (!settings)
             {
                 if (ImGui.SmallButton("Settings")) Open();
+                ImGui.SameLine();
+                if (ImGui.SmallButton("Match history")) OpenHistory();
                 return;
             }
 
@@ -203,6 +212,10 @@ public sealed partial class Plugin : IDalamudPlugin
             }
             if (valid && target > 0 && count >= 0 && count < int.MaxValue) ImGui.SameLine();
             if (ImGui.Button("Cancel")) settings = false;
+            ImGui.SameLine();
+            ImGui.TextDisabled(VersionLabel);
+            ImGui.SameLine();
+            if (ImGui.SmallButton("Match history")) OpenHistory();
         }
         finally { ImGui.End(); }
     }

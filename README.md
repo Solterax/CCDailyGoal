@@ -49,3 +49,11 @@ Result format reference and license are in THIRD-PARTY.txt.
 Starting with v1.4.0, each character keeps aggregate statistics from casual and ranked scoreboards. The overlay shows average duration (minutes and seconds), win rate, kills per match and assists per match across recorded games. Use **/ccgoal** to see today's averages as well. Daily totals reset at local midnight. Historical averages persist across days. Manually entered counts and matches played before this update do not add samples.
 
 The daily goal uses matches left multiplied by average match duration. Deadline estimates cover both the remaining daily quota and the full goal. Win goals use win rate, kill and assist goals use their respective averages, and role wins use only that role's results and duration. For example, with a 50% win rate and five-minute average, three more wins take an estimated six games or 30 minutes. Estimates round up to whole games and then whole minutes, excluding queues, loading and breaks. They overlap when a match counts toward both goals. A missing duration or zero rate leaves the estimate pending.
+
+## Streak, rewards and history
+
+The title bar shows consecutive local calendar days on which the character met the daily match target. Finishing today adds one day, even if you exceed the target. Yesterday's streak remains visible until today's deadline. Missing an entire day breaks the streak. Adjusting today's count or target updates the streak immediately. The latest saved day can count when upgrading.
+
+The selected achievement shows its title reward in settings and on the overlay. When the game provides different masculine and feminine titles, both appear. The version beside Save and Cancel comes from the installed plugin assembly.
+
+Select **Match history** to browse the latest 500 completed matches per character, ten per page. Select **Older** or **Newer** to change pages. Each row shows local finish time, arena, role, result, kills, assists and duration when available. Custom matches and missing scoreboards have blank statistics. Individual records start with v1.5.0. Earlier cumulative statistics are preserved. Manual count corrections do not create or remove match records.
