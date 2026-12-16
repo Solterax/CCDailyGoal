@@ -55,7 +55,7 @@ public sealed partial class Plugin
                 data->ProgressAchievementId == plan.AchievementId && data->ProgressMax == plan.Total)
             {
                 goal.Refresh(DateOnly.FromDateTime(DateTime.Now));
-                plan.Update((int)Math.Min(data->ProgressCurrent, data->ProgressMax));
+                goal.SyncAchievement(plan, (int)Math.Min(data->ProgressCurrent, data->ProgressMax));
                 pi.SavePluginConfig(config);
                 sync = "";
                 waiting = false;
@@ -90,6 +90,10 @@ public sealed partial class Plugin
         ImGui.Separator();
         ImGui.TextUnformatted(item.Name);
         DrawReward(item.Id);
+        var earned = goal.EarnedToday(item);
+        if (plan.Current is int synced && plan.StartOfDay is int start)
+            earned = Math.Max(earned, synced - start);
+        ImGui.TextUnformatted($"Today  |  {earned:N0} {item.Unit}");
         var date = DateOnly.FromDayNumber(plan.EndDay);
         if (plan.Current != null)
         {
@@ -189,7 +193,7 @@ public sealed partial class Plugin
         plan.Total = choice.Id == 0 ? total : choice.Total;
         if (choice.Id == 0)
         {
-            if (current != plan.Current) plan.StartOfDay = current;
+            if (current != plan.Current) plan.StartOfDay = Math.Max(0, current - goal.Count);
             plan.Update(current);
         }
         else Schedule(0);

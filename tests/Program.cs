@@ -196,4 +196,45 @@ for (int i = 0; i < DailyGoal.HistoryLimit; i++)
 }
 Check(logbook.History.Count == DailyGoal.HistoryLimit && logbook.History.All(x => x.Territory == 1058));
 Check(logbook.Overall.Games == 2);
+var switching = new DailyGoal();
+var session = new MatchTracker();
+for (int i = 0; i < 5; i++)
+{
+    session.EnterTerritory();
+    session.Record(1032, new Score(i < 2 ? Role.Tank : Role.Healer, 2, 4, i < 3), switching, day);
+}
+Plan SelectGoal(uint id, int value)
+{
+    var option = Choice.Options.Single(x => x.Id == id);
+    var selected = new Plan { AchievementId = id, Total = option.Total, EndDay = today + 9 };
+    switching.Deadline = selected;
+    switching.SyncAchievement(selected, value);
+    return selected;
+}
+var five = SelectGoal(1440, 905);
+Check(five.StartOfDay == 900 && five.Calculate(today).TodayLeft == 5);
+Check(SelectGoal(1439, 405).Calculate(today).TodayLeft == 5);
+Check(SelectGoal(854, 4903).Calculate(today).TodayLeft == 7);
+Check(SelectGoal(1451, 902).Calculate(today).TodayLeft == 8);
+Check(SelectGoal(1471, 901).Calculate(today).TodayLeft == 9);
+Check(SelectGoal(1456, 900).Calculate(today).TodayLeft == 10);
+Check(SelectGoal(1751, 4910).Calculate(today).TodayLeft == 0);
+Check(SelectGoal(1756, 4820).Calculate(today).TodayLeft == 0);
+var back = SelectGoal(1440, 905);
+Check(back.StartOfDay == 900 && back.Current == 905);
+switching.SyncAchievement(back, 906);
+Check(back.Calculate(today).TodayLeft == 4);
+switching = JsonSerializer.Deserialize<DailyGoal>(JsonSerializer.Serialize(switching))!;
+Check(SelectGoal(1440, 906).Calculate(today).TodayLeft == 4);
+session.EnterTerritory();
+session.Complete(1058, false, switching, day);
+Check(switching.EarnedToday(wolves) == 5 && switching.Count == 6);
+Check(SelectGoal(1435, 1).StartOfDay == 0);
+switching.Refresh(day.AddDays(1));
+Check(switching.AchievementStarts.Count == 0);
+Check(SelectGoal(1440, 906).StartOfDay == 906);
+var existing = new DailyGoal { Day = today, Count = 5 };
+var oldPlan = new Plan {AchievementId = 1440, Total = 1000, Current = 905, StartOfDay = 905};
+existing.SyncAchievement(oldPlan, 905);
+Check(oldPlan.StartOfDay == 900);
 Console.WriteLine($"{checks} checks passed.");

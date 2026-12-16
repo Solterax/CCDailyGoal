@@ -29,6 +29,44 @@ public sealed class DailyGoal
         return role == Role.None ? Overall : ByRole.GetValueOrDefault(role.ToString());
     }
 
+    // The active plan can change repeatedly without losing earlier game readings.
+    public Dictionary<uint, int> AchievementStarts { get; set; } = new();
+
+    internal int EarnedToday(Choice item)
+    {
+        var role = Performance.RequiredRole(item.Id);
+        if (role != Role.None) return Wins.GetValueOrDefault(role.ToString());
+        if (item.Id == 0) return Count;
+        if (item.Unit == "KOs") return Kills;
+        if (item.Unit == "assists") return Assists;
+        if (item.Unit == "wins") return Wins.Values.Sum();
+        if (item.Unit != "matches") return 0;
+
+        // Played today includes custom matches, which award no achievement credit.
+        var earned = Count;
+        for (int i = History.Count - 1; i >= 0; i--)
+        {
+            var match = History[i];
+            if (DateOnly.FromDateTime(match.Finished).DayNumber != Day) break;
+            if (!MatchTracker.Eligible(match.Territory)) earned--;
+        }
+        return Math.Max(0, earned);
+    }
+
+    internal void SyncAchievement(Plan plan, int value)
+    {
+        var id = plan.AchievementId;
+        if (!AchievementStarts.TryGetValue(id, out var start))
+        {
+            var item = Array.Find(Choice.Options, x => x.Id == id);
+            var prior = Math.Max(0, value - (item == null ? 0 : EarnedToday(item)));
+            start = Math.Min(plan.StartOfDay ?? value, prior);
+            AchievementStarts[id] = start;
+        }
+        plan.StartOfDay = start;
+        plan.Update(value);
+    }
+
     public int Day { get; set; }
     public int ThroughYesterday { get; set; }
     internal int Streak => ThroughYesterday + (Count >= Target ? 1 : 0);
@@ -42,6 +80,7 @@ public sealed class DailyGoal
         Day = today.DayNumber;
         Count = Kills = Assists = 0;
         Wins.Clear();
+        AchievementStarts.Clear();
         Today = new();
         if (Deadline != null) Deadline.StartOfDay = Deadline.Current;
         return true;
