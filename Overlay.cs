@@ -6,6 +6,7 @@ namespace CCDailyGoal;
 public sealed partial class Plugin
 {
     private bool details;
+    private float overlayContentHeight;
     private Theme savedTheme;
     private Theme? draft;
     private Theme Colours => draft ?? savedTheme;
@@ -98,8 +99,11 @@ public sealed partial class Plugin
             var width = MathF.Max(25.5f * s, ImGui.CalcTextSize("Manage goals (54)    Avg 12:00  |  100% wins").X + s * 6);
             ImGui.SetNextWindowSizeConstraints(new Vector2(width, 0), new Vector2(width, float.MaxValue));
             var flags = ImGuiWindowFlags.AlwaysAutoResize;
-            if (!settings && !details && ImGui.GetIO().DisplaySize.Y > s * 30)
+            // ImGui rounds the auto-fit height down. A fraction of a pixel can trigger a full scrollbar.
+            var availableHeight = ImGui.GetMainViewport().WorkSize.Y - 2 * style.DisplaySafeAreaPadding.Y;
+            if (overlayContentHeight <= MathF.Floor(availableHeight) + 1)
                 flags |= ImGuiWindowFlags.NoScrollbar;
+
             ImGui.PushStyleColor(ImGuiCol.Text, Colours[Tone.Heading]);
             var show = ImGui.Begin("CC Daily Goal###CC Daily Goal", ref visible, flags);
             ImGui.PopStyleColor();
@@ -117,7 +121,11 @@ public sealed partial class Plugin
                 if (ImGui.IsMouseClicked(ImGuiMouseButton.Right) && ImGui.IsWindowHovered() &&
                     offset.X >= 0 && offset.X < ImGui.GetWindowWidth() && offset.Y >= 0 && offset.Y < height)
                     nextCollapsed = !ImGui.IsWindowCollapsed();
-                if (show) DrawBody(goal, id, role);
+                if (show)
+                {
+                    DrawBody(goal, id, role);
+                    overlayContentHeight = ImGui.GetCursorPosY() - style.ItemSpacing.Y + style.WindowPadding.Y;
+                }
             }
             finally { ImGui.End(); }
         }
