@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Plugin.Services;
@@ -11,20 +10,34 @@ public sealed partial class Plugin
     private readonly IFramework framework;
     private readonly IGameGui gui;
     private ulong active;
-    private long due, timeout, nextAllowed;
-    private bool waiting;
-    private string sync = "";
-    private bool enabled;
-    private Choice choice = Choice.Options[0];
-    private string end = "";
-    private int total, current;
-
+    private readonly Dictionary<uint, long> due = new();
+    private readonly Dictionary<uint, string> status = new();
+    private long timeout, nextAllowed;
+    private Plan? pending;
+    private uint priority;
+    private List<Plan> ordered = new();
 
     private void Schedule(int delay)
     {
-        waiting = false;
-        due = Environment.TickCount64 + delay;
-        sync = "Refreshing...";
+        if (!config.Characters.TryGetValue(player.ContentId, out var goal)) return;
+        ordered = goal.OrderedPlans();
+        var when = Environment.TickCount64 + delay;
+        foreach (var plan in ordered)
+        {
+            if (plan.AchievementId == 0) continue;
+            if (due.TryGetValue(plan.AchievementId, out var existing) && existing <= when) continue;
+            due[plan.AchievementId] = when;
+            status[plan.AchievementId] = "Queued";
+        }
+        priority = goal.Deadline?.AchievementId ?? 0;
+    }
+
+    private void RequestFirst(uint id)
+    {
+        if (id == 0 || pending?.AchievementId == id) return;
+        priority = id;
+        due[id] = Environment.TickCount64;
+        status[id] = "Queued";
     }
 
     private unsafe void Tick(IFramework _)
@@ -38,47 +51,68 @@ public sealed partial class Plugin
         if (active != id)
         {
             active = id;
-            historyOpen = false;
+            historyOpen = managing = false;
             visible = true;
             nextCollapsed = false;
+            pending = null;
+            ordered.Clear();
+            due.Clear();
+            status.Clear();
             Schedule(3500);
         }
-        if (!config.Characters.TryGetValue(id, out var goal) ||
-            goal.Deadline is not { AchievementId: > 0 } plan) return;
+        if (due.Count == 0 || !config.Characters.TryGetValue(id, out var goal)) return;
         var now = Environment.TickCount64;
-        if (now < due) return;
-        var data = Achievement.Instance();
-        if (data == null) return;
-        if (waiting)
+        if (pending is { } plan)
         {
+            var data = Achievement.Instance();
+            if (data == null) return;
+            var key = plan.AchievementId;
             if (data->ProgressRequestState == Achievement.AchievementState.Loaded &&
-                data->ProgressAchievementId == plan.AchievementId && data->ProgressMax == plan.Total)
+                data->ProgressAchievementId == key && data->ProgressMax == plan.Total)
             {
                 goal.Refresh(DateOnly.FromDateTime(DateTime.Now));
                 goal.SyncAchievement(plan, (int)Math.Min(data->ProgressCurrent, data->ProgressMax));
                 pi.SavePluginConfig(config);
-                sync = "";
-                waiting = false;
-                due = now + 300000;
+                ordered = goal.OrderedPlans();
+                if (due[key] == long.MaxValue)
+                {
+                    status.Remove(key);
+                    due[key] = now + 300000;
+                }
+                pending = null;
                 return;
             }
             if (now < timeout) return;
-            waiting = false;
-            sync = "Sync unavailable";
-            due = now + 60000;
+            pending = null;
+            status[key] = "Sync unavailable";
+            due[key] = now + 60000;
             return;
         }
         if (now < nextAllowed) return;
-        if (gui.GetAddonByName("Achievement").IsVisible ||
-            data->ProgressRequestState == Achievement.AchievementState.Requested)
+        uint next = 0;
+        var earliest = long.MaxValue;
+        foreach (var pair in due)
         {
-            sync = "Waiting for achievement window";
-            due = now + 2000;
+            if (pair.Value > now) continue;
+            if (pair.Key == priority) { next = priority; break; }
+            if (pair.Value < earliest) { next = pair.Key; earliest = pair.Value; }
+        }
+        if (next == 0) return;
+        var service = Achievement.Instance();
+        if (service == null) return;
+        if (gui.GetAddonByName("Achievement").IsVisible ||
+            service->ProgressRequestState == Achievement.AchievementState.Requested)
+        {
+            status[next] = "Waiting for achievement window";
+            nextAllowed = now + 2000;
             return;
         }
-        data->RequestAchievementProgress(plan.AchievementId);
-        waiting = true;
-        sync = "Refreshing...";
+        pending = goal.FindPlan(next);
+        if (pending == null) { due.Remove(next); return; }
+        if (priority == next) priority = 0;
+        service->RequestAchievementProgress(next);
+        due[next] = long.MaxValue;
+        status[next] = "Refreshing...";
         timeout = now + 10000;
         nextAllowed = now + 5000;
     }
@@ -87,8 +121,7 @@ public sealed partial class Plugin
     {
         var item = Array.Find(Choice.Options, x => x.Id == plan.AchievementId);
         if (item == null) return;
-        ImGui.Separator();
-        ImGui.TextUnformatted(item.Name);
+
         DrawReward(item.Id);
         var earned = goal.EarnedToday(item);
         if (plan.Current is int synced && plan.StartOfDay is int start)
@@ -113,89 +146,10 @@ public sealed partial class Plugin
             if (!done) DrawEstimate(goal, item, p.Left, p.TodayLeft);
         }
         else ImGui.TextDisabled($"Awaiting progress / {plan.Total:N0} {item.Unit}");
-        ImGui.TextDisabled($"Through {date:dd MMM yyyy}");
+        if (ImGui.SmallButton($"Through {date:dd MMM yyyy}##editDate")) OpenManager(goal);
         if (item.Id == 0) return;
+        var sync = status.GetValueOrDefault(item.Id, "");
         if (sync.Length > 0) ImGui.TextDisabled(plan.Current == null ? sync : $"Last saved  |  {sync}");
-        if (ImGui.SmallButton("Refresh") && !waiting) Schedule(0);
-    }
-
-    private void LoadPlan(DailyGoal goal)
-    {
-        var plan = goal.Deadline;
-        enabled = plan != null;
-        choice = Array.Find(Choice.Options, x => x.Id == (plan?.AchievementId ?? 1440)) ?? Choice.Options[0];
-        end = DateOnly.FromDayNumber(plan?.EndDay ?? goal.Day + 29).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        total = plan is { AchievementId: 0 } ? plan.Total : 1000;
-
-        current = plan is { AchievementId: 0 } ? plan.Current ?? 0 : goal.Count;
-    }
-
-    private bool PlanSettings(DailyGoal goal, out int endDay)
-    {
-        endDay = 0;
-        ImGui.Separator();
-        ImGui.Checkbox("Track a goal by date", ref enabled);
-        if (!enabled) return true;
-        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 20);
-        if (ImGui.BeginCombo("Goal", choice.Name))
-        {
-            foreach (var item in Choice.Options)
-            {
-                var label = item.Id == 0 ? item.Name : $"{item.Name}  ({item.Total:N0} {item.Unit})";
-                if (ImGui.Selectable(label, item.Id == choice.Id)) choice = item;
-            }
-            ImGui.EndCombo();
-        }
-        if (choice.Id == 0)
-        {
-            ImGui.SetNextItemWidth(ImGui.GetFontSize() * 10);
-            ImGui.InputInt("Total target", ref total);
-            ImGui.SetNextItemWidth(ImGui.GetFontSize() * 10);
-            ImGui.InputInt("Already played", ref current);
-            ImGui.TextDisabled("Include today's matches in this total.");
-        }
-        else
-        {
-            ImGui.TextUnformatted($"Game achievement  |  {choice.Total:N0} {choice.Unit}");
-            DrawReward(choice.Id);
-        }
-        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 9);
-        ImGui.InputText("End date (YYYY-MM-DD)", ref end, 16);
-        if (!DateOnly.TryParseExact(end, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-            || (date.DayNumber < goal.Day && date.DayNumber != goal.Deadline?.EndDay))
-        {
-            ImGui.TextUnformatted("Enter today or a later date.");
-            return false;
-        }
-        endDay = date.DayNumber;
-        if (choice.Id != 0 || (total > 0 && current >= 0))
-        {
-            int? progress = choice.Id == 0 ? current : goal.Deadline?.AchievementId == choice.Id ? goal.Deadline.Current : null;
-            var days = endDay - goal.Day + 1;
-            if (days > 0 && progress.HasValue)
-            {
-                var left = Math.Max(0, (choice.Id == 0 ? total : choice.Total) - progress.Value);
-                ImGui.TextDisabled($"{days} days  |  {Math.Ceiling((double)left / days):N0} {choice.Unit}/day");
-            }
-            return true;
-        }
-        ImGui.TextUnformatted("Check the total and current progress.");
-        return false;
-    }
-
-    private void SavePlan(DailyGoal goal, int endDay)
-    {
-        if (!enabled) { goal.Deadline = null; return; }
-        var plan = goal.Deadline;
-        if (plan == null || plan.AchievementId != choice.Id)
-            goal.Deadline = plan = new Plan { AchievementId = choice.Id };
-        plan.EndDay = endDay;
-        plan.Total = choice.Id == 0 ? total : choice.Total;
-        if (choice.Id == 0)
-        {
-            if (current != plan.Current) plan.StartOfDay = Math.Max(0, current - goal.Count);
-            plan.Update(current);
-        }
-        else Schedule(0);
+        if (ImGui.SmallButton("Refresh")) RequestFirst(item.Id);
     }
 }

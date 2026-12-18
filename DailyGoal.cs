@@ -13,7 +13,54 @@ public sealed class MatchEntry
 
 public sealed class DailyGoal
 {
+    // Keep the selected plan at the original config key for existing characters.
     public Plan? Deadline { get; set; }
+    public List<Plan> OtherPlans { get; set; } = new();
+
+    internal Plan? FindPlan(uint id) => Deadline?.AchievementId == id
+        ? Deadline : OtherPlans.Find(p => p.AchievementId == id);
+
+    internal List<Plan> OrderedPlans()
+    {
+        var list = new List<Plan>(OtherPlans);
+        if (Deadline != null) list.Add(Deadline);
+        list.Sort((a, b) =>
+        {
+            var completed = (a.Current >= a.Total).CompareTo(b.Current >= b.Total);
+            return completed != 0 ? completed : Choice.Index(a.AchievementId).CompareTo(Choice.Index(b.AchievementId));
+        });
+        return list;
+    }
+
+    internal void SelectPlan(Plan selected)
+    {
+        if (selected == Deadline || !OtherPlans.Remove(selected)) return;
+        if (Deadline != null) OtherPlans.Add(Deadline);
+        Deadline = selected;
+    }
+
+    internal void ApplyGoals(Dictionary<uint, int> dates, int total, int current)
+    {
+        var keep = new List<Plan>();
+        foreach (var item in Choice.Options)
+        {
+            if (!dates.TryGetValue(item.Id, out var end)) continue;
+            var plan = FindPlan(item.Id) ?? new Plan { AchievementId = item.Id };
+            plan.EndDay = end;
+            plan.Total = item.Id == 0 ? total : item.Total;
+            if (item.Id == 0 && current != plan.Current)
+            {
+                plan.StartOfDay = Math.Max(0, current - Count);
+                plan.Update(current);
+            }
+            keep.Add(plan);
+        }
+        var selected = Deadline != null && keep.Contains(Deadline) ? Deadline
+            : keep.FirstOrDefault(p => !(p.Current >= p.Total)) ?? keep.FirstOrDefault();
+        Deadline = selected;
+        if (selected != null) keep.Remove(selected);
+        OtherPlans = keep;
+    }
     public int Target { get; set; } = 10;
     public int Count { get; set; }
     public int Kills { get; set; }
@@ -83,6 +130,7 @@ public sealed class DailyGoal
         AchievementStarts.Clear();
         Today = new();
         if (Deadline != null) Deadline.StartOfDay = Deadline.Current;
+        foreach (var plan in OtherPlans) plan.StartOfDay = plan.Current;
         return true;
     }
 
@@ -150,7 +198,7 @@ internal sealed class MatchTracker
 
         goal.Refresh(today);
         goal.Count++;
-        if (goal.Deadline is { AchievementId: 0, Current: int current } plan && current < int.MaxValue)
+        if (goal.FindPlan(0) is { Current: int current } plan && current < int.MaxValue)
             plan.Update(current + 1);
         entry = new MatchEntry { Territory = territory, Finished = today.ToDateTime(TimeOnly.FromDateTime(DateTime.Now)) };
         goal.History.Add(entry);

@@ -76,7 +76,7 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void Login()
     {
-        historyOpen = false;
+        historyOpen = managing = false;
         missingRow = false;
         active = 0;
         tracker.EnterTerritory();
@@ -133,10 +133,11 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void Draw()
     {
-        if ((!visible && !historyOpen) || !client.IsLoggedIn || player.ContentId == 0) return;
+        if ((!visible && !historyOpen && !managing) || !client.IsLoggedIn || player.ContentId == 0) return;
         var id = player.ContentId;
         var goal = GetGoal(id, DateOnly.FromDateTime(DateTime.Now));
         if (historyOpen) DrawHistory(goal);
+        if (managing) DrawManager(goal);
         if (!visible) return;
         ImGui.SetNextWindowPos(new Vector2(40, 180), ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowBgAlpha(0.9f);
@@ -168,7 +169,8 @@ public sealed partial class Plugin : IDalamudPlugin
                 ImGui.TextUnformatted($"Daily goal  ~{daily.Duration} left");
             DrawStats(goal);
             DrawPerformance(goal);
-            if (goal.Deadline is { } plan) DrawPlan(plan, goal);
+            if (goal.Deadline is { } plan) DrawSwitcher(goal, plan);
+            ManageButton(goal);
 
             if (!settings)
             {
@@ -185,31 +187,27 @@ public sealed partial class Plugin : IDalamudPlugin
                 editingDay = goal.Day;
                 originalCount = count = goal.Count;
                 target = goal.Target;
-                LoadPlan(goal);
             }
             else if (originalCount != goal.Count)
             {
                 originalCount = count = goal.Count;
-                if (goal.Deadline is { AchievementId: 0, Current: int updated })
-                    current = updated;
             }
             ImGui.SetNextItemWidth(ImGui.GetFontSize() * 8);
             ImGui.InputInt("Daily target", ref target);
             ImGui.SetNextItemWidth(ImGui.GetFontSize() * 8);
             ImGui.InputInt("Played today", ref count);
             ImGui.TextDisabled("Resets at midnight (local time)");
-            var valid = PlanSettings(goal, out var endDay);
+
             if (target < 1 || count < 0 || count == int.MaxValue)
                 ImGui.TextUnformatted("Enter a positive target and a valid count.");
-            else if (valid && ImGui.Button("Save"))
+            else if (ImGui.Button("Save"))
             {
                 goal.Target = target;
                 goal.Count = count;
-                SavePlan(goal, endDay);
                 pi.SavePluginConfig(config);
                 settings = false;
             }
-            if (valid && target > 0 && count >= 0 && count < int.MaxValue) ImGui.SameLine();
+            if (target > 0 && count >= 0 && count < int.MaxValue) ImGui.SameLine();
             if (ImGui.Button("Cancel")) settings = false;
             ImGui.SameLine();
             ImGui.TextDisabled(VersionLabel);

@@ -25,14 +25,14 @@ For an in-game check, set the target to one and played today to zero. Finish a m
 
 ## Deadline goals
 
-Open **/ccgoal**, enable **Track a goal by date**, choose a goal, enter the last day in YYYY-MM-DD format and save. This is separate from the daily match counter.
+Click **Manage goals**, tick each achievement you want, enter an end date for each in YYYY-MM-DD format and click **Save goals**. New selections default to 30 days including today. Use the arrows to cycle or the dropdown to jump to a goal. Click the displayed date to edit it. Each character keeps their last viewed goal. Completed goals sort last. Your previous single goal is kept automatically.
 
 - **Leader of the Pack** tracks 5,000 wins across the Feast, the Fold and Crystalline Conflict using achievement 854. The daily pace is measured in wins across all roles.
 - **Raised by Wolves** uses game achievement 1440, including qualifying Feast and Crystalline Conflict matches. Other choices track wins, KOs or assists in their own units. The game decides what qualifies.
 - **Custom match total** starts from the cumulative amount you enter, including today. Each subsequent tracked match adds one. Edit this total separately from the daily count.
 - Both today and the end date count. With 793/1,000 and ten days left, the pace is 21 per day. After ten more matches the average drops to 20 per day and 11 remain for today. Switching achievements keeps today's qualifying progress for each goal, including role-specific wins. Custom matches count only for match totals outside game achievements. Missed days increase the pace automatically.
-- The plugin requests the selected achievement at login, after a tracked match and every five minutes. Close the game achievement window before refreshing. If unavailable, the last saved value is marked or the overlay waits for the first result.
-- Disabling this option and saving clears the current plan. Switching goals replaces it. Game achievement data is never modified.
+- The plugin refreshes tracked achievements one at a time at login, after a match and periodically. Requests are spaced at least five seconds apart. The selected achievement gets priority. Close the game achievement window before refreshing. If unavailable, the last saved value is marked or the overlay waits for the first result.
+- Untick a goal and save to stop tracking it. Removing a custom total discards its saved amount. Changing the displayed goal preserves all tracked plans. Game achievement data is never modified.
 
 ## Daily performance
 

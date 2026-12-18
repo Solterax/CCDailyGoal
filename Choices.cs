@@ -2,6 +2,7 @@ namespace CCDailyGoal;
 
 internal record Choice(uint Id, string Name, int Total, string Unit)
 {
+    internal static int Index(uint id) => Array.FindIndex(Options, item => item.Id == id);
     public static readonly Choice[] Options =
     [
         new(0, "Custom match total", 0, "matches"),
