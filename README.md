@@ -54,6 +54,6 @@ The daily goal uses matches left multiplied by average match duration. Deadline 
 
 The title bar shows consecutive local calendar days on which the character met the daily match target. Finishing today adds one day, even if you exceed the target. Yesterday's streak remains visible until today's deadline. Missing an entire day breaks the streak. Adjusting today's count or target updates the streak immediately. The latest saved day can count when upgrading.
 
-The selected achievement shows its title reward in settings and on the overlay. When the game provides different masculine and feminine titles, both appear. The version beside Save and Cancel comes from the installed plugin assembly.
+Manage goals shows title rewards in gold beside achievement names, even before selection. Search by achievement name or title. The selected reward also appears on the overlay. When the game provides different masculine and feminine titles, both appear. The version beside Save and Cancel comes from the installed plugin assembly.
 
 Select the clock beside **Manage goals** to browse the latest 500 completed matches per character, ten per page. Select **Older** or **Newer** to change pages. Each row shows local finish time, arena, role, result, kills, assists and duration when available. Custom matches and missing scoreboards have blank statistics. Individual records start with v1.5.0. Earlier cumulative statistics are preserved. Manual count corrections do not create or remove match records.

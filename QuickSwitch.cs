@@ -52,22 +52,39 @@ public sealed partial class Plugin
             }
             ImGui.TextUnformatted($"{draftDates.Count} selected  |  End dates (YYYY-MM-DD)");
             ImGui.SetNextItemWidth(-1);
-            ImGui.InputTextWithHint("##find", "Find an achievement", ref filter, 100);
+            var searchChanged = ImGui.InputTextWithHint("##find", "Find an achievement or title", ref filter, 100);
+            var query = filter.Trim();
             var dates = new Dictionary<uint, int>();
             var error = "";
             if (ImGui.BeginChild("##options", new Vector2(0, -ImGui.GetFrameHeightWithSpacing() * 2.5f)))
             {
-                if (focusManager) ImGui.SetScrollY(0);
+                if (focusManager || searchChanged) ImGui.SetScrollY(0);
                 foreach (var item in Choice.Options.OrderByDescending(c => c.Id == editFirst)
                     .ThenByDescending(c => goal.FindPlan(c.Id) != null))
                 {
-                    if (!item.Name.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+                    var title = RewardName(item.Id);
+                    if (title == "No title reward") title = "";
+                    if (!item.Name.Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                        !title.Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
                     ImGui.PushID((int)item.Id);
                     var selected = draftDates.ContainsKey(item.Id);
                     if (ImGui.Checkbox(item.Name, ref selected))
                     {
                         if (selected) draftDates[item.Id] = DateOnly.FromDayNumber(goal.Day + 29).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                         else draftDates.Remove(item.Id);
+                    }
+                    if (title.Length > 0)
+                    {
+                        var suffix = "- " + title;
+                        var indent = ImGui.GetFrameHeight() + ImGui.GetStyle().ItemInnerSpacing.X;
+                        var inline = ImGui.GetItemRectMax().X + ImGui.GetStyle().ItemInnerSpacing.X +
+                            ImGui.CalcTextSize(suffix).X <= ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+                        if (inline) ImGui.SameLine(0, ImGui.GetStyle().ItemInnerSpacing.X);
+                        else ImGui.Indent(indent);
+                        ImGui.PushTextWrapPos(0);
+                        ImGui.TextColored(Gold, inline ? suffix : title);
+                        ImGui.PopTextWrapPos();
+                        if (!inline) ImGui.Unindent(indent);
                     }
                     if (selected)
                     {
@@ -87,7 +104,6 @@ public sealed partial class Plugin
                         {
                             ImGui.SameLine();
                             ImGui.TextUnformatted($"{item.Total:N0} {item.Unit}");
-                            DrawReward(item.Id);
                         }
                         ImGui.Unindent();
                     }

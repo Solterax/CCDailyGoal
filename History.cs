@@ -33,11 +33,6 @@ public sealed partial class Plugin
         return label;
     }
 
-    private void DrawReward(uint id)
-    {
-        ImGui.TextColored(Gold, RewardName(id));
-    }
-
     private string Arena(uint territory)
     {
         if (!arenas.TryGetValue(territory, out var name))
