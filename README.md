@@ -1,6 +1,6 @@
 # CC Daily Goal
 
-A Dalamud overlay for daily Crystalline Conflict matches. Each character has a separate target (initially 10) and count. The window opens at every login. Both progress bars shift from red through gold to green and turn pink at or above 100%. Click the title-bar arrow, double-click the title bar or right-click it to minimise or restore the overlay. Tracking continues while minimised. Drag the title bar to reposition it. The X closes it for the session. Right-click the body for settings or use **/ccgoal** to reopen it expanded.
+A Dalamud overlay for daily Crystalline Conflict matches. Each character has a separate target (initially 10) and count. The window opens at every login. Both progress bars shift from red through gold to green and turn pink at or above 100%. Click the title-bar arrow, double-click the title bar or right-click it to minimise or restore the overlay. Tracking continues while minimised. Drag the title bar to reposition it. The X closes it for the session. Open settings with **Settings** or **/ccgoal**. Right-clicking the window body leaves settings unchanged.
 
 Use **Settings** or **/ccgoal** to change the daily target. Set **Played today** to include matches completed before installation or correct a missed result, then select **Save**.
 

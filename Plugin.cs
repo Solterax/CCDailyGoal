@@ -157,7 +157,6 @@ public sealed partial class Plugin : IDalamudPlugin
                 if (offset.X >= 0 && offset.X < ImGui.GetWindowWidth() &&
                     offset.Y >= 0 && offset.Y < ImGui.GetFrameHeight())
                     nextCollapsed = !ImGui.IsWindowCollapsed();
-                else if (show) Open();
             }
             if (!show) return;
             var (met, status) = goal.Progress();
