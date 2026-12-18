@@ -14,7 +14,15 @@ public sealed partial class Plugin
 
     private void OpenAppearance()
     {
-        draft ??= new Theme(savedTheme.Export());
+        if (draft == null)
+        {
+            draft = new Theme(savedTheme.Export());
+            library = new(config.CustomThemes, StringComparer.OrdinalIgnoreCase);
+            selectedTheme = config.ActiveThemeName is { } name && library.ContainsKey(name) ? name : null;
+            themeName = selectedTheme ?? "";
+            libraryChanged = false;
+            themeMessage = "";
+        }
         focusAppearance = true;
     }
 
@@ -69,17 +77,7 @@ public sealed partial class Plugin
     {
         var s = Unit;
         var x = ImGui.GetCursorPosX();
-        var preset = edit.PresetIndex;
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted("Theme");
-        ImGui.SameLine(x + s * 11);
-        ImGui.SetNextItemWidth(s * 14);
-        if (ImGui.BeginCombo("##theme", preset < 0 ? "Custom" : Theme.Names[preset]))
-        {
-            for (int i = 0; i < Theme.Names.Length; i++)
-                if (ImGui.Selectable(Theme.Names[i], preset == i)) edit.Apply(i);
-            ImGui.EndCombo();
-        }
+        DrawThemeLibrary(edit);
         ImGui.Spacing();
         for (int i = 0; i < Groups.Length; i++)
         {
@@ -118,9 +116,12 @@ public sealed partial class Plugin
         ImGui.SameLine();
         ImGui.TextDisabled(edit.Changes == 0 ? "Default colours" : $"{edit.Changes} changed");
         ImGui.Spacing();
-        bool dirty = !edit.Same(savedTheme);
+        bool dirty = libraryChanged || selectedTheme != config.ActiveThemeName || !edit.Same(savedTheme);
         if (ActionButton("Save", dirty))
         {
+            if (selectedTheme != null) library[selectedTheme] = edit.Export();
+            config.CustomThemes = library;
+            config.ActiveThemeName = selectedTheme;
             config.ThemeColours = edit.Export();
             pi.SavePluginConfig(config);
             savedTheme = edit;

@@ -46,8 +46,11 @@ internal sealed class Theme
     ];
 
     private readonly int[] values = Defaults.ToArray();
-    internal Theme(Dictionary<string, int>? stored = null)
+    internal Theme(Dictionary<string, int>? stored = null) => Load(stored);
+
+    internal void Load(Dictionary<string, int>? stored)
     {
+        Apply(0);
         if (stored == null) return;
         foreach (var t in Enum.GetValues<Tone>())
             if (stored.TryGetValue(t.ToString(), out var rgb) && rgb is >= 0 and <= 0xFFFFFF)

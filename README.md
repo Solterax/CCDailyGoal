@@ -8,6 +8,8 @@ Use **Settings** or **/ccgoal** to change the daily target. Set **Played today**
 - The count resets at local midnight, including while logged in. A match belongs to the date it finishes.
 - The plugin listens for Dalamud duty completions in the seven current CC arenas, including custom variants. Wins and losses both qualify. It ignores custom completions while the spectator agent is active. It cannot retrieve past results while disabled.
 
+In **Appearance**, enter a name and choose **Save as new** to keep a custom palette. Select a saved theme to edit its colours, rename it or delete it. **Export to clipboard** copies the current palette and **Import from clipboard** adds a named copy. Click **Save** to keep library and colour changes or **Cancel** to discard them.
+
 ## Install
 
 Add the [Solterax catalogue](https://raw.githubusercontent.com/Solterax/DalamudPlugins/main/pluginmaster.json) under Experimental in /xlsettings. Search for **CC Daily Goal** in /xlplugins.

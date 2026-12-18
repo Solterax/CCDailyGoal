@@ -4,5 +4,5 @@
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
-  <ItemGroup><Compile Include="../Theme.cs" /><Compile Include="../Performance.cs" /><Compile Include="../Score.cs" /><Compile Include="../DailyGoal.cs" /><Compile Include="../Plan.cs" /><Compile Include="../Choices.cs" /><Compile Include="../GoalBar.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../SharedTheme.cs" /><Compile Include="../Theme.cs" /><Compile Include="../Performance.cs" /><Compile Include="../Score.cs" /><Compile Include="../DailyGoal.cs" /><Compile Include="../Plan.cs" /><Compile Include="../Choices.cs" /><Compile Include="../GoalBar.cs" /></ItemGroup>
 </Project>

@@ -11,6 +11,8 @@ namespace CCDailyGoal;
 
 public sealed class Configuration : IPluginConfiguration
 {
+    public Dictionary<string, Dictionary<string, int>> CustomThemes { get; set; } = new();
+    public string? ActiveThemeName { get; set; }
     public Dictionary<string, int> ThemeColours { get; set; } = new();
     public int Version { get; set; } = 1;
     public Dictionary<ulong, DailyGoal> Characters { get; set; } = new();
