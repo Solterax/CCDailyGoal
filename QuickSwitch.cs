@@ -125,7 +125,7 @@ public sealed partial class Plugin
             if (dates.ContainsKey(0) && (total < 1 || current < 0)) error = "Check your custom match totals.";
             ImGui.TextUnformatted(error.Length > 0 ? error : dates.Count == 0 ? "Saving will stop tracking all goals." : "Each selected goal updates in the background.");
             ImGui.BeginDisabled(error.Length > 0);
-            if (ImGui.Button("Save goals"))
+            if (Button("Save goals"))
             {
                 goal.ApplyGoals(dates, total, current);
                 if (pending != null && pending != goal.FindPlan(pending.AchievementId)) pending = null;
@@ -137,7 +137,7 @@ public sealed partial class Plugin
             }
             ImGui.EndDisabled();
             ImGui.SameLine();
-            if (ImGui.Button("Cancel")) managing = false;
+            if (Button("Cancel")) managing = false;
             ImGui.SameLine();
             ImGui.TextDisabled(VersionLabel);
         }

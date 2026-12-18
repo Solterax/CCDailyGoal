@@ -57,3 +57,9 @@ The title bar shows consecutive local calendar days on which the character met t
 Manage goals shows title rewards in gold beside achievement names, even before selection. Search by achievement name or title. The selected reward also appears on the overlay. When the game provides different masculine and feminine titles, both appear. The version beside Save and Cancel comes from the installed plugin assembly.
 
 Select the clock beside **Manage goals** to browse the latest 500 completed matches per character, ten per page. Select **Older** or **Newer** to change pages. Each row shows local finish time, arena, role, result, kills, assists and duration when available. Custom matches and missing scoreboards have blank statistics. Individual records start with v1.5.0. Earlier cumulative statistics are preserved. Manual count corrections do not create or remove match records.
+
+## Appearance
+
+Open **/ccgoal → Appearance** or click the gear and choose **Appearance**. The saved colours apply to all characters. Start with Dalamud blue, Iris, Ember or Sea glass. In Window, Text or Progress, select a swatch or type a six-digit hex colour. Changes preview on the live overlay. The sample achievement picker and progress slider only affect the preview.
+
+Each **Reset** restores one colour to Dalamud blue. **Reset theme** restores all 18 colours across all tabs. Reset controls are disabled when their colours already match the defaults. **Save** and **Cancel** become available when the preview differs from the saved colours. Cancel or close the Appearance window to discard unsaved changes. The editor itself keeps the default colours for readability.

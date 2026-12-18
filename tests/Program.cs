@@ -270,4 +270,35 @@ multi.ApplyGoals(new(), 1, 0);
 Check(multi.OrderedPlans().Count == 0 && multi.Deadline == null);
 multi.ApplyGoals(Choice.Options.ToDictionary(x => x.Id, x => today + 7), 100, 2);
 Check(multi.OrderedPlans().Count == Choice.Options.Length);
+var theme = new Theme();
+Check(theme.Changes == 0 && theme.PresetIndex == 0);
+Check(Theme.Labels.Length == Enum.GetValues<Tone>().Length);
+foreach (var tone in Enum.GetValues<Tone>())
+{
+    var original = theme[tone];
+    theme[tone] = original;
+    Check(!theme.Changed(tone));
+    theme[tone] = new System.Numerics.Vector4(0,0,0,1);
+    Check(theme.Changed(tone) && theme.Changes == 1 && theme.PresetIndex == -1);
+    var restoredTheme = new Theme(JsonSerializer.Deserialize<Dictionary<string,int>>(JsonSerializer.Serialize(theme.Export())));
+    Check(restoredTheme.Same(theme));
+    theme.Reset(tone);
+    Check(theme.Changes == 0 && theme[tone] == original && !restoredTheme.Same(theme));
+}
+for (int i = 1; i < Theme.Names.Length; i++)
+{
+    theme.Apply(i);
+    Check(theme.Changes > 0 && theme.PresetIndex == i && !theme.Changed(Tone.Heading));
+    Check(GoalBar.Style(0, 100, theme).Color == theme[Tone.Start]);
+    Check(GoalBar.Style(50, 100, theme).Color == theme[Tone.Half]);
+    Check(GoalBar.Style(90, 100, theme).Color == theme[Tone.Near]);
+    Check(GoalBar.Style(100, 100, theme).Color == theme[Tone.Full]);
+    Check(GoalBar.Style(101, 100, theme).Color == theme[Tone.Full]);
+    var other = new Theme(theme.Export());
+    other.Reset(Tone.Bar);
+    Check(!other.Changed(Tone.Bar) && other.Changed(Tone.Streak) && theme.Changed(Tone.Bar));
+    other.Apply(0);
+    Check(other.Same(new Theme()) && other.Export().Count == 0);
+}
+Check(new Theme(new() { ["Hover"] = -1, ["Track"] = 0x1000000, ["Unknown"] = 22 }).Changes == 0);
 Console.WriteLine($"{checks} checks passed.");

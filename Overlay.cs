@@ -6,27 +6,37 @@ namespace CCDailyGoal;
 public sealed partial class Plugin
 {
     private bool details;
-    private static readonly Vector4 Gold = new(1f, .84f, .50f, 1);
-    private static readonly Vector4 Ink = new(.94f, .95f, .98f, 1);
-    private static readonly Vector4 Muted = new(.70f, .76f, .83f, 1);
-    private static readonly Vector4 Good = new(.46f, .90f, .65f, 1);
-    private static readonly Vector4 Bad = new(1f, .53f, .52f, 1);
-    private static readonly Vector4 Surface = new(.098f, .118f, .15f, 1);
-    private static readonly Vector4 Control = new(.19f, .24f, .31f, 1);
-    private static readonly Vector4 Hover = new(.25f, .36f, .49f, 1);
-    private static readonly Vector4 Blue = new(.16f, .30f, .47f, 1);
+    private Theme savedTheme;
+    private Theme? draft;
+    private Theme Colours => draft ?? savedTheme;
+    private Vector4 Gold => Colours[Tone.Reward];
+    private Vector4 Ink => Colours[Tone.Text];
+    private Vector4 Muted => Colours[Tone.Muted];
+    private Vector4 Good => Colours[Tone.Met];
+    private Vector4 Bad => Colours[Tone.Remaining];
 
-    private static readonly (ImGuiCol Key, Vector4 Value)[] Palette =
+    private static readonly (ImGuiCol Key, Tone Value)[] Palette =
     [
-        (ImGuiCol.WindowBg, Surface), (ImGuiCol.PopupBg, Surface),
-        (ImGuiCol.TitleBg, Blue), (ImGuiCol.TitleBgActive, Blue), (ImGuiCol.TitleBgCollapsed, Blue),
-        (ImGuiCol.Text, Ink), (ImGuiCol.TextDisabled, Muted),
-        (ImGuiCol.Button, Control), (ImGuiCol.ButtonHovered, Hover), (ImGuiCol.ButtonActive, Blue),
-        (ImGuiCol.FrameBg, Control), (ImGuiCol.FrameBgHovered, Hover), (ImGuiCol.FrameBgActive, Blue),
-        (ImGuiCol.Header, Blue), (ImGuiCol.HeaderHovered, Hover), (ImGuiCol.HeaderActive, Blue),
-        (ImGuiCol.Border, new(.26f,.30f,.36f,1)), (ImGuiCol.Separator, new(.26f,.30f,.36f,1))
+        (ImGuiCol.WindowBg, Tone.Surface), (ImGuiCol.PopupBg, Tone.Surface),
+        (ImGuiCol.TitleBg, Tone.Bar), (ImGuiCol.TitleBgActive, Tone.Bar), (ImGuiCol.TitleBgCollapsed, Tone.Bar),
+        (ImGuiCol.Text, Tone.Text), (ImGuiCol.TextDisabled, Tone.Muted),
+        (ImGuiCol.Button, Tone.Button), (ImGuiCol.ButtonHovered, Tone.Hover), (ImGuiCol.ButtonActive, Tone.Bar),
+        (ImGuiCol.FrameBg, Tone.Button), (ImGuiCol.FrameBgHovered, Tone.Hover), (ImGuiCol.FrameBgActive, Tone.Bar),
+        (ImGuiCol.Header, Tone.Bar), (ImGuiCol.HeaderHovered, Tone.Hover), (ImGuiCol.HeaderActive, Tone.Bar),
+        (ImGuiCol.Border, Tone.Divider), (ImGuiCol.Separator, Tone.Divider)
     ];
 
+    private static void PushPalette(Theme theme)
+    {
+        foreach (var (key, tone) in Palette) ImGui.PushStyleColor(key, theme[tone]);
+    }
+
+    private bool Button(string label, bool small = false)
+    {
+        ImGui.PushStyleColor(ImGuiCol.Text, Colours[Tone.Controls]);
+        try { return small ? ImGui.SmallButton(label) : ImGui.Button(label); }
+        finally { ImGui.PopStyleColor(); }
+    }
     private static float Unit => ImGui.GetFontSize();
     private static float Width => ImGui.GetContentRegionAvail().X;
     private static void Right(float width)
@@ -43,13 +53,13 @@ public sealed partial class Plugin
         ImGui.TextColored(b, right);
     }
 
-    private static void Bar(int current, int target)
+    private void Bar(int current, int target)
     {
-        var (fraction, color) = GoalBar.Style(current, target);
+        var (fraction, color) = GoalBar.Style(current, target, Colours);
         var pos = ImGui.GetCursorScreenPos();
         var size = new Vector2(Width, MathF.Round(Unit * .48f));
         var draw = ImGui.GetWindowDrawList();
-        draw.AddRectFilled(pos, pos + size, ImGui.GetColorU32(Control), 2);
+        draw.AddRectFilled(pos, pos + size, ImGui.GetColorU32(Colours[Tone.Track]), 2);
         if (fraction > 0) draw.AddRectFilled(pos, pos + new Vector2(size.X * fraction, size.Y), ImGui.GetColorU32(color), 2);
         ImGui.Dummy(size);
     }
@@ -64,7 +74,7 @@ public sealed partial class Plugin
     private void DrawOverlay(DailyGoal goal, ulong id, Role role)
     {
         var s = Unit;
-        foreach (var (key, value) in Palette) ImGui.PushStyleColor(key, value);
+        PushPalette(Colours);
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(s, s * .78f));
         ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(s * .55f, s * .4f));
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(s * .42f, s * .44f));
@@ -90,7 +100,9 @@ public sealed partial class Plugin
             var flags = ImGuiWindowFlags.AlwaysAutoResize;
             if (!settings && !details && ImGui.GetIO().DisplaySize.Y > s * 30)
                 flags |= ImGuiWindowFlags.NoScrollbar;
+            ImGui.PushStyleColor(ImGuiCol.Text, Colours[Tone.Heading]);
             var show = ImGui.Begin("CC Daily Goal###CC Daily Goal", ref visible, flags);
+            ImGui.PopStyleColor();
             try
             {
                 var origin = ImGui.GetWindowPos();
@@ -99,7 +111,7 @@ public sealed partial class Plugin
                 var draw = ImGui.GetWindowDrawList();
                 draw.PushClipRectFullScreen();
                 draw.AddText(origin + new Vector2(ImGui.GetWindowWidth() - height - s * .6f - ImGui.CalcTextSize(streak).X,
-                    (height - s) / 2), ImGui.GetColorU32(Gold), streak);
+                    (height - s) / 2), ImGui.GetColorU32(Colours[Tone.Streak]), streak);
                 draw.PopClipRect();
                 var offset = ImGui.GetMousePos() - origin;
                 if (ImGui.IsMouseClicked(ImGuiMouseButton.Right) && ImGui.IsWindowHovered() &&
@@ -147,6 +159,7 @@ public sealed partial class Plugin
         }
         if (!settings) return;
         Divider();
+        if (Button("Appearance")) OpenAppearance();
         if (ImGui.TreeNode("Today's role wins"))
         {
             foreach (var r in Enum.GetValues<Role>())

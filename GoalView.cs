@@ -14,6 +14,7 @@ public sealed partial class Plugin
         var full = Width;
         var gap = ImGui.GetStyle().ItemSpacing.X;
         var side = ImGui.GetFrameHeight();
+        ImGui.PushStyleColor(ImGuiCol.Text, Colours[Tone.Controls]);
         ImGui.BeginDisabled(ordered.Count < 2);
         if (ImGui.ArrowButton("##previous", ImGuiDir.Left))
             SwitchGoal(goal, ordered[(index + ordered.Count - 1) % ordered.Count]);
@@ -39,6 +40,7 @@ public sealed partial class Plugin
         if (ImGui.ArrowButton("##next", ImGuiDir.Right))
             SwitchGoal(goal, ordered[(index + 1) % ordered.Count]);
         ImGui.EndDisabled();
+        ImGui.PopStyleColor();
         DrawGoal(goal, goal.Deadline!);
     }
 
@@ -105,7 +107,7 @@ public sealed partial class Plugin
         if (ImGui.Button("##editDate", new Vector2(dateWidth, ImGui.GetFrameHeight()))) OpenManager(goal);
         var dl = ImGui.GetWindowDrawList();
         var textPos = pos + ImGui.GetStyle().FramePadding;
-        dl.AddText(textPos, ImGui.GetColorU32(Ink), dateText);
+        dl.AddText(textPos, ImGui.GetColorU32(Colours[Tone.Controls]), dateText);
         var corner = textPos + new Vector2(dateWidth - ImGui.GetStyle().FramePadding.X * 2 - Unit * .83f, Unit * .18f);
         var cal = ImGui.GetColorU32(Muted);
         dl.AddRect(corner, corner + new Vector2(.8f, .72f) * Unit, cal, 1);
@@ -120,12 +122,12 @@ public sealed partial class Plugin
         var sync = status.GetValueOrDefault(key, "");
         if (details || sync is "Sync unavailable" or "Waiting for achievement window")
         {
-            if (ImGui.SmallButton("Refresh")) RequestFirst(key);
+            if (Button("Refresh", true)) RequestFirst(key);
             if (sync.Length > 0) { ImGui.SameLine(); ImGui.TextDisabled(sync); }
         }
     }
 
-    private static bool ToolIcon(bool gear)
+    private bool ToolIcon(bool gear)
     {
         var size = ImGui.GetFrameHeight();
         var origin = ImGui.GetCursorScreenPos();
@@ -156,7 +158,7 @@ public sealed partial class Plugin
 
     private void Footer(DailyGoal goal)
     {
-        if (ImGui.Button($"Manage goals ({ordered.Count})")) OpenManager(goal);
+        if (Button($"Manage goals ({ordered.Count})")) OpenManager(goal);
         ImGui.SameLine();
         if (ToolIcon(true)) Open();
         ImGui.SameLine();

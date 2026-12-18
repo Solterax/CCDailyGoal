@@ -11,6 +11,7 @@ namespace CCDailyGoal;
 
 public sealed class Configuration : IPluginConfiguration
 {
+    public Dictionary<string, int> ThemeColours { get; set; } = new();
     public int Version { get; set; } = 1;
     public Dictionary<ulong, DailyGoal> Characters { get; set; } = new();
 }
@@ -47,6 +48,7 @@ public sealed partial class Plugin : IDalamudPlugin
         this.duties = duties;
         this.commands = commands;
         config = pi.GetPluginConfig() as Configuration ?? new();
+        savedTheme = new Theme(config.ThemeColours);
         this.framework = framework;
         this.gui = gui;
         StartResults(interop);
@@ -76,6 +78,7 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void Login()
     {
+        draft = null;
         historyOpen = managing = false;
         missingRow = false;
         active = 0;
@@ -120,12 +123,13 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void Draw()
     {
-        if ((!visible && !historyOpen && !managing) || !client.IsLoggedIn || player.ContentId == 0) return;
+        if ((!visible && !historyOpen && !managing && draft == null) || !client.IsLoggedIn || player.ContentId == 0) return;
         var id = player.ContentId;
         var goal = GetGoal(id, DateOnly.FromDateTime(DateTime.Now));
+        if (draft != null) DrawAppearance(draft);
         if (historyOpen || managing)
         {
-            foreach (var (key, value) in Palette) ImGui.PushStyleColor(key, value);
+            PushPalette(Colours);
             ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, Unit * .46f);
             ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, Unit * .26f);
             ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(Unit * .85f));
@@ -165,7 +169,7 @@ public sealed partial class Plugin : IDalamudPlugin
 
         if (target < 1 || count < 0 || count == int.MaxValue)
             ImGui.TextUnformatted("Enter a positive target and a valid count.");
-        else if (ImGui.Button("Save"))
+        else if (Button("Save"))
         {
             goal.Target = target;
             goal.Count = count;
@@ -173,7 +177,7 @@ public sealed partial class Plugin : IDalamudPlugin
             settings = false;
         }
         if (target > 0 && count >= 0 && count < int.MaxValue) ImGui.SameLine();
-        if (ImGui.Button("Cancel")) settings = false;
+        if (Button("Cancel")) settings = false;
         ImGui.SameLine();
         ImGui.TextDisabled(VersionLabel);
     }

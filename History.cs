@@ -102,13 +102,13 @@ public sealed partial class Plugin
                 finally { ImGui.EndTable(); }
             }
             ImGui.BeginDisabled(page == 0);
-            if (ImGui.SmallButton("Newer")) page--;
+            if (Button("Newer", true)) page--;
             ImGui.EndDisabled();
             ImGui.SameLine();
             ImGui.TextUnformatted($"Page {page + 1} of {pages}");
             ImGui.SameLine();
             ImGui.BeginDisabled(page >= pages - 1);
-            if (ImGui.SmallButton("Older")) page++;
+            if (Button("Older", true)) page++;
             ImGui.EndDisabled();
             ImGui.SameLine();
             ImGui.TextDisabled($"Last {list.Count} matches  |  Up to {DailyGoal.HistoryLimit} saved");
