@@ -29,9 +29,12 @@ public sealed partial class Plugin
                 var idx = Choice.Index(other.AchievementId);
                 if (idx < 0) continue;
                 var date = DateOnly.FromDayNumber(other.EndDay);
-                var suffix = other.Current >= other.Total ? "Complete" : date.ToString("dd MMM yyyy");
+                var done = other.Current >= other.Total || unlocked.Contains(other.AchievementId);
+                var suffix = done ? "Completed" : date.ToString("dd MMM yyyy");
+                if (done) ImGui.PushStyleColor(ImGuiCol.Text, Good);
                 if (ImGui.Selectable($"{Choice.Options[idx].Name}  |  {suffix}", other == plan))
                     SwitchGoal(goal, other);
+                if (done) ImGui.PopStyleColor();
             }
             ImGui.EndCombo();
         }
@@ -79,7 +82,7 @@ public sealed partial class Plugin
             var pct = Math.Min(100d, value * 100d / plan.Total);
             Pair($"{value:N0} / {plan.Total:N0} {item.Unit}", $"{pct:F1}%", Ink, Muted);
             Bar(value, plan.Total);
-            var remaining = progress.Left == 0 ? $"Complete  +{value - plan.Total:N0} extra" : $"{progress.Left:N0} left";
+            var remaining = progress.Left == 0 ? (key == 0 ? $"Complete  +{value - plan.Total:N0} extra" : "Completed") : $"{progress.Left:N0} left";
             var days = progress.Days switch { 0 => "Deadline passed", 1 => "Ends today", _ => $"{progress.Days:N0} days left" };
             Pair(remaining, days, progress.Left == 0 ? Good : Muted, Muted);
             ImGui.Spacing();

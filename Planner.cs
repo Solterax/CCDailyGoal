@@ -7,6 +7,10 @@ namespace CCDailyGoal;
 
 public sealed partial class Plugin
 {
+    private readonly IUnlockState unlocks;
+    private readonly HashSet<uint> unlocked = new();
+    private bool listReady;
+    private long nextListCheck, nextListRequest;
     private readonly IFramework framework;
     private readonly IGameGui gui;
     private ulong active;
@@ -24,7 +28,7 @@ public sealed partial class Plugin
         var when = Environment.TickCount64 + delay;
         foreach (var plan in ordered)
         {
-            if (plan.AchievementId == 0) continue;
+            if (plan.AchievementId == 0 || unlocked.Contains(plan.AchievementId)) continue;
             if (due.TryGetValue(plan.AchievementId, out var existing) && existing <= when) continue;
             due[plan.AchievementId] = when;
             status[plan.AchievementId] = "Queued";
@@ -34,10 +38,51 @@ public sealed partial class Plugin
 
     private void RequestFirst(uint id)
     {
-        if (id == 0 || pending?.AchievementId == id) return;
+        if (id == 0 || unlocked.Contains(id) || pending?.AchievementId == id) return;
         priority = id;
         due[id] = Environment.TickCount64;
         status[id] = "Queued";
+    }
+
+    private unsafe void CheckUnlocks(DailyGoal goal, long now)
+    {
+        nextListCheck = now + (managing ? 1000 : 5000);
+        if (!unlocks.IsAchievementListLoaded)
+        {
+            if (managing && now >= nextListRequest && pending == null)
+            {
+                var service = Achievement.Instance();
+                if (service == null) return;
+                service->RequestCompletedAchievements();
+                nextListRequest = now + 30000;
+            }
+            return;
+        }
+
+        var sheet = data.GetExcelSheet<Lumina.Excel.Sheets.Achievement>();
+        var changed = false;
+        foreach (var item in Choice.Options)
+        {
+            if (item.Id == 0) continue;
+            if (!unlocked.Contains(item.Id) && sheet.TryGetRow(item.Id, out var row) &&
+                unlocks.IsAchievementComplete(row)) unlocked.Add(item.Id);
+            if (!unlocked.Contains(item.Id)) continue;
+            var plan = goal.FindPlan(item.Id);
+            if (plan == null) continue;
+            if (pending == plan) pending = null;
+            due.Remove(item.Id);
+            status.Remove(item.Id);
+            if (plan.Current >= plan.Total) continue;
+            goal.Refresh(DateOnly.FromDateTime(DateTime.Now));
+            goal.SyncAchievement(plan, plan.Total);
+            changed = true;
+        }
+        listReady = true;
+        if (changed)
+        {
+            ordered = goal.OrderedPlans();
+            pi.SavePluginConfig(config);
+        }
     }
 
     private unsafe void Tick(IFramework _)
@@ -51,6 +96,9 @@ public sealed partial class Plugin
         if (active != id)
         {
             active = id;
+            unlocked.Clear();
+            listReady = false;
+            nextListCheck = nextListRequest = 0;
             historyOpen = managing = false;
             visible = true;
             nextCollapsed = false;
@@ -60,8 +108,11 @@ public sealed partial class Plugin
             status.Clear();
             Schedule(3500);
         }
-        if (due.Count == 0 || !config.Characters.TryGetValue(id, out var goal)) return;
+        if (!config.Characters.TryGetValue(id, out var goal)) return;
         var now = Environment.TickCount64;
+        if (now >= nextListCheck && (managing || goal.Deadline != null))
+            CheckUnlocks(goal, now);
+        if (due.Count == 0) return;
         if (pending is { } plan)
         {
             var data = Achievement.Instance();

@@ -63,3 +63,9 @@ Select the clock beside **Manage goals** to browse the latest 500 completed matc
 Open **/ccgoal → Appearance** or click the gear and choose **Appearance**. The saved colours apply to all characters. Start with Dalamud blue, Iris, Ember or Sea glass. In Window, Text or Progress, select a swatch or type a six-digit hex colour. Changes preview on the live overlay. The sample achievement picker and progress slider only affect the preview.
 
 Each **Reset** restores one colour to Dalamud blue. **Reset theme** restores all 18 colours across all tabs. Reset controls are disabled when their colours already match the defaults. **Save** and **Cancel** become available when the preview differs from the saved colours. Cancel or close the Appearance window to discard unsaved changes. The editor itself keeps the default colours for readability.
+
+## Completed achievements
+
+**Manage goals** shows how many supported achievements your current character has earned. Completed rows use the Goal met colour. Checkboxes still control tracking. Filter by **All**, **Incomplete** or **Completed**, then search for a title or achievement. Filtering preserves your selections and dates. Custom totals appear only under All and are excluded from the count.
+
+The plugin checks the game unlock list, including achievements you have never selected. While loading, only confirmed completions are shown as completed and the Incomplete filter is disabled. If the list stays unavailable, open the in-game Achievements window. Completed tracked goals appear at the end of the Quick switch list.

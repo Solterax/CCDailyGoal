@@ -301,4 +301,19 @@ for (int i = 1; i < Theme.Names.Length; i++)
     Check(other.Same(new Theme()) && other.Export().Count == 0);
 }
 Check(new Theme(new() { ["Hover"] = -1, ["Track"] = 0x1000000, ["Unknown"] = 22 }).Changes == 0);
+var known = new HashSet<uint> { 1440, 0 };
+var unlockedGoals = new DailyGoal();
+Check(unlockedGoals.IsCompleted(1440, known));
+Check(!unlockedGoals.IsCompleted(854, known));
+Check(!unlockedGoals.IsCompleted(0, known));
+unlockedGoals.ApplyGoals(new() { [0] = today, [854] = today }, 10, 10);
+Check(!unlockedGoals.IsCompleted(0, known));
+var tracked = unlockedGoals.FindPlan(854)!;
+Check(!unlockedGoals.IsCompleted(854, known));
+tracked.Update(4999);
+Check(!unlockedGoals.IsCompleted(854, known));
+tracked.Update(5000);
+Check(unlockedGoals.IsCompleted(854, known));
+Check(Choice.Options.Count(x => unlockedGoals.IsCompleted(x.Id, known)) == 2);
+Check(!new DailyGoal().IsCompleted(1440, new()));
 Console.WriteLine($"{checks} checks passed.");

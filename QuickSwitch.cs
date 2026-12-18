@@ -10,6 +10,8 @@ public sealed partial class Plugin
     private readonly Dictionary<uint, string> draftDates = new();
     private int total, current, startingTotal;
     private string filter = "";
+    private int completionFilter;
+    private static readonly string[] CompletionFilters = ["All", "Incomplete", "Completed"];
     private uint? editFirst;
 
     private void SwitchGoal(DailyGoal goal, Plan selected)
@@ -26,6 +28,8 @@ public sealed partial class Plugin
         if (managing) { focusManager = true; return; }
         managing = focusManager = true;
         filter = "";
+        completionFilter = 0;
+        nextListCheck = 0;
         draftDates.Clear();
         foreach (var plan in goal.OrderedPlans())
             draftDates[plan.AchievementId] = DateOnly.FromDayNumber(plan.EndDay).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -50,10 +54,26 @@ public sealed partial class Plugin
                 if (current == startingTotal) current = live;
                 startingTotal = live;
             }
-            ImGui.TextUnformatted($"{draftDates.Count} selected  |  End dates (YYYY-MM-DD)");
+            var completed = Choice.Options.Count(item => goal.IsCompleted(item.Id, unlocked));
+            var summary = listReady ? $"{completed} / {Choice.Options.Length - 1} completed" : $"{completed} confirmed";
+            ImGui.TextUnformatted($"{draftDates.Count} selected  |  {summary}");
+            if (!listReady) ImGui.TextDisabled("Checking unlocks. Open Achievements if needed.");
             ImGui.SetNextItemWidth(-1);
             var searchChanged = ImGui.InputTextWithHint("##find", "Find an achievement or title", ref filter, 100);
+            for (int i = 0; i < CompletionFilters.Length; i++)
+            {
+                if (i > 0) ImGui.SameLine();
+                ImGui.BeginDisabled(i == 1 && !listReady);
+                if (ImGui.RadioButton(CompletionFilters[i], completionFilter == i))
+                {
+                    completionFilter = i;
+                    searchChanged = true;
+                }
+                ImGui.EndDisabled();
+            }
+            ImGui.TextDisabled("End dates (YYYY-MM-DD)");
             var query = filter.Trim();
+            var shownRows = 0;
             var dates = new Dictionary<uint, int>();
             var error = "";
             if (ImGui.BeginChild("##options", new Vector2(0, -ImGui.GetFrameHeightWithSpacing() * 2.5f)))
@@ -62,10 +82,13 @@ public sealed partial class Plugin
                 foreach (var item in Choice.Options.OrderByDescending(c => c.Id == editFirst)
                     .ThenByDescending(c => goal.FindPlan(c.Id) != null))
                 {
+                    var done = goal.IsCompleted(item.Id, unlocked);
+                    if (completionFilter != 0 && (item.Id == 0 || done != (completionFilter == 2))) continue;
                     var title = RewardName(item.Id);
                     if (title == "No title reward") title = "";
                     if (!item.Name.Contains(query, StringComparison.OrdinalIgnoreCase) &&
                         !title.Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
+                    shownRows++;
                     ImGui.PushID((int)item.Id);
                     var selected = draftDates.ContainsKey(item.Id);
                     if (ImGui.Checkbox(item.Name, ref selected))
@@ -85,6 +108,15 @@ public sealed partial class Plugin
                         ImGui.TextColored(Gold, inline ? suffix : title);
                         ImGui.PopTextWrapPos();
                         if (!inline) ImGui.Unindent(indent);
+                    }
+                    if (done)
+                    {
+                        var width = ImGui.CalcTextSize("Completed").X;
+                        if (ImGui.GetItemRectMax().X + ImGui.GetStyle().ItemSpacing.X + width <=
+                            ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X)
+                            ImGui.SameLine();
+                        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, ImGui.GetContentRegionAvail().X - width));
+                        ImGui.TextColored(Good, "Completed");
                     }
                     if (selected)
                     {
@@ -109,6 +141,7 @@ public sealed partial class Plugin
                     }
                     ImGui.PopID();
                 }
+                if (shownRows == 0) ImGui.TextDisabled("No matching achievements.");
             }
             ImGui.EndChild();
             focusManager = false;
@@ -128,6 +161,7 @@ public sealed partial class Plugin
             if (Button("Save goals"))
             {
                 goal.ApplyGoals(dates, total, current);
+                nextListCheck = 0;
                 if (pending != null && pending != goal.FindPlan(pending.AchievementId)) pending = null;
                 due.Clear();
                 status.Clear();

@@ -38,10 +38,11 @@ public sealed partial class Plugin : IDalamudPlugin
 
     public Plugin(IDalamudPluginInterface pi, IClientState client, IPlayerState player,
         IDutyState duties, ICommandManager commands, IFramework framework, IGameGui gui,
-        IGameInteropProvider interop, IPluginLog log, IDataManager data)
+        IGameInteropProvider interop, IPluginLog log, IDataManager data, IUnlockState unlocks)
     {
         this.pi = pi;
         this.data = data;
+        this.unlocks = unlocks;
         this.log = log;
         this.client = client;
         this.player = player;

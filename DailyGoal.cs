@@ -20,6 +20,14 @@ public sealed class DailyGoal
     internal Plan? FindPlan(uint id) => Deadline?.AchievementId == id
         ? Deadline : OtherPlans.Find(p => p.AchievementId == id);
 
+    internal bool IsCompleted(uint id, HashSet<uint> unlocked)
+    {
+        if (id == 0) return false;
+        if (unlocked.Contains(id)) return true;
+        var plan = FindPlan(id);
+        return plan != null && plan.Current >= plan.Total;
+    }
+
     internal List<Plan> OrderedPlans()
     {
         var list = new List<Plan>(OtherPlans);
