@@ -161,7 +161,11 @@ public sealed partial class Plugin
 
     private void Footer(DailyGoal goal)
     {
-        if (Button($"Manage goals ({ordered.Count})")) OpenManager(goal);
+        if (Button($"Manage goals ({ordered.Count})"))
+        {
+            if (managing) managing = false;
+            else OpenManager(goal);
+        }
         ImGui.SameLine();
         if (ToolIcon(true))
         {
