@@ -1,6 +1,6 @@
 # CC Daily Goal
 
-A Dalamud overlay for daily Crystalline Conflict matches. Each character has a separate target (initially 10) and count. The window opens at every login. Both progress bars shift from red through gold to green and turn pink at or above 100%. Click the title-bar arrow, double-click the title bar or right-click it to minimise or restore the overlay. Tracking continues while minimised. Drag the title bar to reposition it. The X closes it for the session. Open settings with **Settings** or **/ccgoal**. Right-clicking the window body leaves settings unchanged.
+A Dalamud overlay for daily Crystalline Conflict matches. Each character has a separate target (initially 10) and count. The window opens at every login. Both progress bars shift from red through gold to green and turn pink at or above 100%. Click the title-bar arrow, double-click the title bar or right-click it to minimise or restore the overlay. Tracking continues while minimised. Drag the title bar to reposition it. The X closes it for the session. Click the gear for settings or use **/ccgoal**. The clock toggles match history. Click the average and win rate in the footer to expand detailed statistics, estimates and the achievement refresh button. Right-clicking the window body leaves settings unchanged.
 
 Use **Settings** or **/ccgoal** to change the daily target. Set **Played today** to include matches completed before installation or correct a missed result, then select **Save**.
 
@@ -46,7 +46,7 @@ Result format reference and license are in THIRD-PARTY.txt.
 
 ## Match averages and time estimates
 
-Starting with v1.4.0, each character keeps aggregate statistics from casual and ranked scoreboards. The overlay shows average duration (minutes and seconds), win rate, kills per match and assists per match across recorded games. Use **/ccgoal** to see today's averages as well. Daily totals reset at local midnight. Historical averages persist across days. Manually entered counts and matches played before this update do not add samples.
+Starting with v1.4.0, each character keeps aggregate statistics from casual and ranked scoreboards. The overlay shows average duration (minutes and seconds), win rate, kills per match and assists per match across recorded games. Open **/ccgoal** and expand the footer statistics for today's averages. Daily totals reset at local midnight. Historical averages persist across days. Manually entered counts and matches played before this update do not add samples.
 
 The daily goal uses matches left multiplied by average match duration. Deadline estimates cover both the remaining daily quota and the full goal. Win goals use win rate, kill and assist goals use their respective averages, and role wins use only that role's results and duration. For example, with a 50% win rate and five-minute average, three more wins take an estimated six games or 30 minutes. Estimates round up to whole games and then whole minutes, excluding queues, loading and breaks. They overlap when a match counts toward both goals. A missing duration or zero rate leaves the estimate pending.
 
@@ -56,4 +56,4 @@ The title bar shows consecutive local calendar days on which the character met t
 
 The selected achievement shows its title reward in settings and on the overlay. When the game provides different masculine and feminine titles, both appear. The version beside Save and Cancel comes from the installed plugin assembly.
 
-Select **Match history** to browse the latest 500 completed matches per character, ten per page. Select **Older** or **Newer** to change pages. Each row shows local finish time, arena, role, result, kills, assists and duration when available. Custom matches and missing scoreboards have blank statistics. Individual records start with v1.5.0. Earlier cumulative statistics are preserved. Manual count corrections do not create or remove match records.
+Select the clock beside **Manage goals** to browse the latest 500 completed matches per character, ten per page. Select **Older** or **Newer** to change pages. Each row shows local finish time, arena, role, result, kills, assists and duration when available. Custom matches and missing scoreboards have blank statistics. Individual records start with v1.5.0. Earlier cumulative statistics are preserved. Manual count corrections do not create or remove match records.

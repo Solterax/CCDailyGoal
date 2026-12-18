@@ -58,24 +58,4 @@ public sealed partial class Plugin
         }
         finally { original(sender, results, context, flags); }
     }
-
-    private void DrawStats(DailyGoal goal)
-    {
-        var role = Score.JobRole(player.ClassJob.RowId);
-        ImGui.TextUnformatted($"Kills  {goal.Kills:N0}    |    Assists  {goal.Assists:N0}");
-        var wins = goal.Wins.GetValueOrDefault(role.ToString());
-        ImGui.TextUnformatted(role == Role.None
-            ? $"All roles  |  {goal.Wins.Values.Sum():N0} wins"
-            : $"{Score.Label(role)}  |  {wins:N0} wins today");
-        if (resultHook == null) ImGui.TextDisabled("Scoreboard tracking unavailable");
-        else if (missingRow) ImGui.TextDisabled("Last scoreboard unreadable");
-        if (!settings || !ImGui.TreeNode("Today's role wins")) return;
-        foreach (var category in Enum.GetValues<Role>())
-        {
-            if (category == Role.None) continue;
-            ImGui.TextUnformatted($"{Score.Label(category)}  |  {goal.Wins.GetValueOrDefault(category.ToString())}");
-        }
-        ImGui.TextDisabled("Casual and ranked matches only");
-        ImGui.TreePop();
-    }
 }

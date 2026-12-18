@@ -15,9 +15,9 @@ public sealed partial class Plugin
     private int page;
     private const int PageSize = 10;
 
-    private void DrawReward(uint id)
+    private string RewardName(uint id)
     {
-        if (id == 0) return;
+        if (id == 0) return "";
         if (!rewards.TryGetValue(id, out var label))
         {
             label = "No title reward";
@@ -26,11 +26,16 @@ public sealed partial class Plugin
             {
                 var names = new[] { title.Masculine.ExtractText(), title.Feminine.ExtractText() }
                     .Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToArray();
-                if (names.Length > 0) label = "Title  |  " + string.Join(" / ", names);
+                if (names.Length > 0) label = string.Join(" / ", names);
             }
             rewards[id] = label;
         }
-        ImGui.TextColored(new Vector4(1f, .84f, .48f, 1f), label);
+        return label;
+    }
+
+    private void DrawReward(uint id)
+    {
+        ImGui.TextColored(Gold, RewardName(id));
     }
 
     private string Arena(uint territory)

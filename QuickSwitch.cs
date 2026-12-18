@@ -21,50 +21,6 @@ public sealed partial class Plugin
             RequestFirst(selected.AchievementId);
     }
 
-    private void DrawSwitcher(DailyGoal goal, Plan plan)
-    {
-        ImGui.Separator();
-        if (ordered.Count == 0 || !ordered.Contains(plan)) ordered = goal.OrderedPlans();
-        var index = ordered.IndexOf(plan);
-        var size = ImGui.GetFontSize();
-        if (ordered.Count > 1)
-        {
-            ImGui.TextDisabled($"Achievement  {index + 1} / {ordered.Count}");
-            if (ImGui.ArrowButton("##previous", ImGuiDir.Left))
-                SwitchGoal(goal, ordered[(index + ordered.Count - 1) % ordered.Count]);
-            ImGui.SameLine();
-            ImGui.SetNextItemWidth(size * 15);
-            var choiceIndex = Choice.Index(plan.AchievementId);
-            if (ImGui.BeginCombo("##tracked", choiceIndex < 0 ? "Goal" : Choice.Options[choiceIndex].Name))
-            {
-                foreach (var other in ordered)
-                {
-                    var n = Choice.Index(other.AchievementId);
-                    if (n < 0) continue;
-                    var date = DateOnly.FromDayNumber(other.EndDay);
-                    var suffix = other.Current >= other.Total ? "Complete" : date.ToString("dd MMM yyyy");
-                    if (ImGui.Selectable($"{Choice.Options[n].Name}  |  {suffix}", other == plan))
-                        SwitchGoal(goal, other);
-                }
-                ImGui.EndCombo();
-            }
-            ImGui.SameLine();
-            if (ImGui.ArrowButton("##next", ImGuiDir.Right))
-                SwitchGoal(goal, ordered[(index + 1) % ordered.Count]);
-        }
-        else
-        {
-            var i = Choice.Index(plan.AchievementId);
-            if (i >= 0) ImGui.TextUnformatted(Choice.Options[i].Name);
-        }
-        DrawPlan(goal.Deadline!, goal);
-    }
-
-    private void ManageButton(DailyGoal goal)
-    {
-        if (ImGui.SmallButton($"Manage goals ({ordered.Count})")) OpenManager(goal);
-    }
-
     private void OpenManager(DailyGoal goal)
     {
         if (managing) { focusManager = true; return; }

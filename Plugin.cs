@@ -118,102 +118,63 @@ public sealed partial class Plugin : IDalamudPlugin
         editingCharacter = 0;
     }
 
-    private static void DrawBar(int current, int target)
-    {
-        var (fraction, color) = GoalBar.Style(current, target);
-        ImGui.PushStyleColor(ImGuiCol.PlotHistogram, color);
-        ImGui.PushStyleColor(ImGuiCol.FrameBg, new Vector4(color.X * .26f, color.Y * .26f, color.Z * .26f, 1f));
-        try
-        {
-            var size = ImGui.GetFontSize();
-            ImGui.ProgressBar(fraction, new Vector2(size * 13, size * .48f), "");
-        }
-        finally { ImGui.PopStyleColor(2); }
-    }
-
     private void Draw()
     {
         if ((!visible && !historyOpen && !managing) || !client.IsLoggedIn || player.ContentId == 0) return;
         var id = player.ContentId;
         var goal = GetGoal(id, DateOnly.FromDateTime(DateTime.Now));
-        if (historyOpen) DrawHistory(goal);
-        if (managing) DrawManager(goal);
+        if (historyOpen || managing)
+        {
+            foreach (var (key, value) in Palette) ImGui.PushStyleColor(key, value);
+            ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, Unit * .46f);
+            ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, Unit * .26f);
+            ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(Unit * .85f));
+            try
+            {
+                if (historyOpen) DrawHistory(goal);
+                if (managing) DrawManager(goal);
+            }
+            finally
+            {
+                ImGui.PopStyleVar(3);
+                ImGui.PopStyleColor(Palette.Length);
+            }
+        }
         if (!visible) return;
-        ImGui.SetNextWindowPos(new Vector2(40, 180), ImGuiCond.FirstUseEver);
-        ImGui.SetNextWindowBgAlpha(0.9f);
-        if (nextCollapsed is bool collapsed)
+        DrawOverlay(goal, id, Score.JobRole(player.ClassJob.RowId));
+    }
+
+    private void EditDaily(DailyGoal goal, ulong id)
+    {
+        if (editingCharacter != id || editingDay != goal.Day)
         {
-            ImGui.SetNextWindowCollapsed(collapsed, ImGuiCond.Always);
-            nextCollapsed = null;
+            editingCharacter = id;
+            editingDay = goal.Day;
+            originalCount = count = goal.Count;
+            target = goal.Target;
         }
-        var caption = $"CC Daily Goal | Streak {goal.Streak}";
-        ImGui.SetNextWindowSizeConstraints(new Vector2(ImGui.CalcTextSize(caption).X + ImGui.GetFrameHeight() * 3, 0), new Vector2(float.MaxValue));
-        var show = ImGui.Begin(caption + "###CC Daily Goal", ref visible, ImGuiWindowFlags.AlwaysAutoResize);
-        try
+        else if (originalCount != goal.Count)
         {
-            // The title bar remains interactive even when Begin skips the contents.
-            if (ImGui.IsMouseClicked(ImGuiMouseButton.Right) && ImGui.IsWindowHovered())
-            {
-                var offset = ImGui.GetMousePos() - ImGui.GetWindowPos();
-                if (offset.X >= 0 && offset.X < ImGui.GetWindowWidth() &&
-                    offset.Y >= 0 && offset.Y < ImGui.GetFrameHeight())
-                    nextCollapsed = !ImGui.IsWindowCollapsed();
-            }
-            if (!show) return;
-            var (met, status) = goal.Progress();
-            var color = met ? new Vector4(.38f, 1, .56f, 1) : new Vector4(1, .38f, .38f, 1);
-            ImGui.TextColored(color, $"{goal.Count} / {goal.Target} matches today");
-            ImGui.TextColored(color, status);
-            DrawBar(goal.Count, goal.Target);
-            if (!met && goal.Overall.Forecast(goal.Target - goal.Count, "matches") is { } daily)
-                ImGui.TextUnformatted($"Daily goal  ~{daily.Duration} left");
-            DrawStats(goal);
-            DrawPerformance(goal);
-            if (goal.Deadline is { } plan) DrawSwitcher(goal, plan);
-            ManageButton(goal);
-
-            if (!settings)
-            {
-                if (ImGui.SmallButton("Settings")) Open();
-                ImGui.SameLine();
-                if (ImGui.SmallButton("Match history")) ToggleHistory();
-                return;
-            }
-
-            ImGui.Separator();
-            if (editingCharacter != id || editingDay != goal.Day)
-            {
-                editingCharacter = id;
-                editingDay = goal.Day;
-                originalCount = count = goal.Count;
-                target = goal.Target;
-            }
-            else if (originalCount != goal.Count)
-            {
-                originalCount = count = goal.Count;
-            }
-            ImGui.SetNextItemWidth(ImGui.GetFontSize() * 8);
-            ImGui.InputInt("Daily target", ref target);
-            ImGui.SetNextItemWidth(ImGui.GetFontSize() * 8);
-            ImGui.InputInt("Played today", ref count);
-            ImGui.TextDisabled("Resets at midnight (local time)");
-
-            if (target < 1 || count < 0 || count == int.MaxValue)
-                ImGui.TextUnformatted("Enter a positive target and a valid count.");
-            else if (ImGui.Button("Save"))
-            {
-                goal.Target = target;
-                goal.Count = count;
-                pi.SavePluginConfig(config);
-                settings = false;
-            }
-            if (target > 0 && count >= 0 && count < int.MaxValue) ImGui.SameLine();
-            if (ImGui.Button("Cancel")) settings = false;
-            ImGui.SameLine();
-            ImGui.TextDisabled(VersionLabel);
-            ImGui.SameLine();
-            if (ImGui.SmallButton("Match history")) ToggleHistory();
+            originalCount = count = goal.Count;
         }
-        finally { ImGui.End(); }
+        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 8);
+        ImGui.InputInt("Daily target", ref target);
+        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 8);
+        ImGui.InputInt("Played today", ref count);
+        ImGui.TextDisabled("Resets at midnight (local time)");
+
+        if (target < 1 || count < 0 || count == int.MaxValue)
+            ImGui.TextUnformatted("Enter a positive target and a valid count.");
+        else if (ImGui.Button("Save"))
+        {
+            goal.Target = target;
+            goal.Count = count;
+            pi.SavePluginConfig(config);
+            settings = false;
+        }
+        if (target > 0 && count >= 0 && count < int.MaxValue) ImGui.SameLine();
+        if (ImGui.Button("Cancel")) settings = false;
+        ImGui.SameLine();
+        ImGui.TextDisabled(VersionLabel);
     }
 }

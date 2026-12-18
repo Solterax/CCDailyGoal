@@ -116,40 +116,4 @@ public sealed partial class Plugin
         timeout = now + 10000;
         nextAllowed = now + 5000;
     }
-
-    private void DrawPlan(Plan plan, DailyGoal goal)
-    {
-        var item = Array.Find(Choice.Options, x => x.Id == plan.AchievementId);
-        if (item == null) return;
-
-        DrawReward(item.Id);
-        var earned = goal.EarnedToday(item);
-        if (plan.Current is int synced && plan.StartOfDay is int start)
-            earned = Math.Max(earned, synced - start);
-        ImGui.TextUnformatted($"Today  |  {earned:N0} {item.Unit}");
-        var date = DateOnly.FromDayNumber(plan.EndDay);
-        if (plan.Current != null)
-        {
-            var p = plan.Calculate(goal.Day);
-            var done = p.Left == 0;
-            var color = done ? new Vector4(.38f, 1, .56f, 1) : new Vector4(1, .38f, .38f, 1);
-            ImGui.TextColored(color, $"{plan.Current:N0} / {plan.Total:N0} {item.Unit}");
-            DrawBar(plan.Current.Value, plan.Total);
-            if (done) ImGui.TextColored(color, $"Complete  |  +{plan.Current - plan.Total:N0} extra");
-            else if (p.Days == 0) ImGui.TextColored(color, $"Deadline passed  |  {p.Left:N0} left");
-            else
-            {
-                ImGui.TextUnformatted($"{p.Left:N0} left  |  {p.Pace:N0} {item.Unit}/day");
-                ImGui.TextColored(p.TodayLeft == 0 ? new Vector4(.38f, 1, .56f, 1) : color,
-                    p.TodayLeft == 0 ? "On pace for today" : $"{p.TodayLeft:N0} more today");
-            }
-            if (!done) DrawEstimate(goal, item, p.Left, p.TodayLeft);
-        }
-        else ImGui.TextDisabled($"Awaiting progress / {plan.Total:N0} {item.Unit}");
-        if (ImGui.SmallButton($"Through {date:dd MMM yyyy}##editDate")) OpenManager(goal);
-        if (item.Id == 0) return;
-        var sync = status.GetValueOrDefault(item.Id, "");
-        if (sync.Length > 0) ImGui.TextDisabled(plan.Current == null ? sync : $"Last saved  |  {sync}");
-        if (ImGui.SmallButton("Refresh")) RequestFirst(item.Id);
-    }
 }

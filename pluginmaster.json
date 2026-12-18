@@ -3,7 +3,7 @@
     "Author": "Solterax",
     "Name": "CC Daily Goal",
     "InternalName": "CCDailyGoal",
-    "AssemblyVersion": "1.6.0.0",
+    "AssemblyVersion": "1.6.1.0",
     "Description": "Track daily Crystalline Conflict matches, kills, assists and wins by role per character. Track multiple PvP achievements with individual deadlines and switch between them. See match averages and estimated play time. Use /ccgoal for settings.",
     "Punchline": "See how many Crystalline Conflict matches you have left today.",
     "RepoUrl": "https://github.com/Solterax/CCDailyGoal",
@@ -14,8 +14,8 @@
       "crystalline conflict",
       "tracker"
     ],
-    "DownloadLinkInstall": "https://github.com/Solterax/CCDailyGoal/releases/download/v1.6.0/CCDailyGoal-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/CCDailyGoal/releases/download/v1.6.0/CCDailyGoal-plugin.zip",
-    "LastUpdate": "1797580805"
+    "DownloadLinkInstall": "https://github.com/Solterax/CCDailyGoal/releases/download/v1.6.1/CCDailyGoal-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/CCDailyGoal/releases/download/v1.6.1/CCDailyGoal-plugin.zip",
+    "LastUpdate": "1797581184"
   }
 ]
