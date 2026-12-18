@@ -163,7 +163,11 @@ public sealed partial class Plugin
     {
         if (Button($"Manage goals ({ordered.Count})")) OpenManager(goal);
         ImGui.SameLine();
-        if (ToolIcon(true)) Open();
+        if (ToolIcon(true))
+        {
+            if (settings) settings = false;
+            else Open();
+        }
         ImGui.SameLine();
         if (ToolIcon(false)) ToggleHistory();
         var stats = goal.Overall;
